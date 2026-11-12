@@ -14,13 +14,14 @@ describe('Nav', () => {
     nav.path = '/';
     render(<Nav />);
     expect(screen.getByRole('link', { name: 'Expence' })).toHaveAttribute('href', '/');
-    expect(screen.getAllByRole('listitem').map((l) => l.textContent)).toEqual(['Bills', 'Accounts']);
+    expect(screen.getAllByRole('listitem').map((l) => l.textContent)).toEqual(['Bills', 'Accounts', 'Import']);
     expect(current()).toEqual([]);
   });
 
   it.each([
     ['/bills', 'Bills'],
     ['/accounts', 'Accounts'],
+    ['/import', 'Import'],
   ])('highlights the item for %s', (path, label) => {
     nav.path = path;
     render(<Nav />);

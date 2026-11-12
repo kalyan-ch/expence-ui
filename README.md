@@ -5,7 +5,7 @@ Next.js 15 (App Router) UI for Expence, a local single-user personal finance tra
 ## Prerequisites
 
 - Node 22+
-- `expence-api` running on `http://localhost:8080`
+- `expence-api` running on `http://localhost:8081`
 
 ## Setup
 
@@ -13,7 +13,7 @@ Next.js 15 (App Router) UI for Expence, a local single-user personal finance tra
 npm install
 ```
 
-`.env.local` holds `NEXT_PUBLIC_API_URL=http://localhost:8080`. It is gitignored;
+`.env.local` holds `NEXT_PUBLIC_API_URL=http://localhost:8081`. It is gitignored;
 recreate it if missing.
 
 ## Commands

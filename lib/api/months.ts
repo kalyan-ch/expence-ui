@@ -12,6 +12,8 @@ export interface MonthItemInput {
   paidOn: string | null;
   /** Left out: unchanged on edit, the kind's default on add. */
   inExpenditure?: boolean;
+  /** The day the payment goes out; null for none. */
+  scheduledOn?: string | null;
 }
 
 export function listMonths(): Promise<MonthSummary[]> {

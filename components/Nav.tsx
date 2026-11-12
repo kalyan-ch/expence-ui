@@ -7,6 +7,7 @@ import { usePathname } from 'next/navigation';
 const NAV = [
   { href: '/bills', label: 'Bills', match: ['/bills', '/recurring'] },
   { href: '/accounts', label: 'Accounts', match: ['/accounts'] },
+  { href: '/import', label: 'Import', match: ['/import'] },
 ];
 
 export function Nav() {

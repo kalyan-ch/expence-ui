@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { BillDialog, type BillValues } from '../../components/BillDialog';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { EmptyState } from '../../components/EmptyState';
@@ -64,18 +64,73 @@ const isPaid = (b: MonthItem) => b.status === 'PAID';
 const isOverdue = (b: MonthItem, month: string, today: string) =>
   !isPaid(b) && b.amount != null && b.billingDay != null && dueDate(month, b.billingDay) < today;
 
-function statusText(b: MonthItem, month: string, today: string) {
-  if (isPaid(b)) return b.paidOn ? `Paid ${formatShortDate(b.paidOn)}` : 'Paid';
-  if (b.amount == null) return b.kind === 'CARD_PAYMENT' ? 'Set amount' : 'Nothing due';
-  if (b.billingDay == null) return 'No due date';
+/** Paid or not, a bill shows when it's due; only an unpaid one can be overdue or due today. */
+function dueText(b: MonthItem, month: string, today: string) {
+  // A bill with no day on its template (groceries, savings) is just undated, not missing something.
+  if (b.billingDay == null) return '—';
   const due = dueDate(month, b.billingDay);
-  if (due < today) return `Overdue since ${formatShortDate(due)}`;
-  return due === today ? 'Due today' : `Due ${formatShortDate(due)}`;
+  if (isOverdue(b, month, today)) return `Overdue since ${formatShortDate(due)}`;
+  return due === today && !isPaid(b) ? 'Due today' : `Due ${formatShortDate(due)}`;
+}
+
+/**
+ * A date shown as text that opens the date picker when clicked. The date input stays in the page,
+ * visually hidden, so the picker opens beside the text and the field still has its label.
+ */
+function DateText({
+  text,
+  value,
+  label,
+  title,
+  tone = '',
+  min,
+  max,
+  onChange,
+}: {
+  text: string;
+  value: string;
+  label: string;
+  title: string;
+  tone?: string;
+  min?: string;
+  max?: string;
+  onChange: (value: string) => void;
+}) {
+  const picker = useRef<HTMLInputElement>(null);
+  return (
+    <div className="relative">
+      <button
+        type="button"
+        onClick={() => picker.current?.showPicker?.()}
+        title={title}
+        className={`-ml-1 whitespace-nowrap rounded px-1 py-0.5 tabular-nums underline decoration-dotted underline-offset-4 hover:bg-black/5 dark:hover:bg-white/10 ${tone}`}
+      >
+        {text}
+      </button>
+      <input
+        ref={picker}
+        type="date"
+        tabIndex={-1}
+        aria-label={label}
+        min={min}
+        max={max}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        className="sr-only bottom-0 left-0 dark:[color-scheme:dark]"
+      />
+    </div>
+  );
+}
+
+/** Unticking a bill whose scheduled day has passed clears that day too, or the next load would mark it paid again. */
+function paidChange(b: MonthItem, paid: boolean, today: string): Partial<MonthItemInput> {
+  if (paid) return { status: 'PAID', paidOn: today };
+  return { status: 'PENDING', paidOn: null, ...(b.scheduledOn && b.scheduledOn <= today ? { scheduledOn: null } : {}) };
 }
 
 function toInput(b: MonthItem, change: Partial<MonthItemInput> = {}): MonthItemInput {
-  const { name, kind, accountId, amount, billingDay, status, paidOn, inExpenditure } = b;
-  return { name, kind, accountId, amount, billingDay, status, paidOn, inExpenditure, ...change };
+  const { name, kind, accountId, amount, billingDay, status, paidOn, inExpenditure, scheduledOn } = b;
+  return { name, kind, accountId, amount, billingDay, status, paidOn, inExpenditure, scheduledOn, ...change };
 }
 
 function Bills({ today }: { today: string }) {
@@ -168,9 +223,10 @@ function Bills({ today }: { today: string }) {
             today={today}
             accounts={accounts.data ?? []}
             paidLabel="paid"
-            onToggle={(b, paid) => run(edit(b, { status: paid ? 'PAID' : 'PENDING', paidOn: paid ? today : null }))}
+            onToggle={(b, paid) => run(edit(b, paidChange(b, paid, today)))}
             onAccount={(b, accountId) => run(edit(b, { accountId }))}
             onExpenditure={(b, inExpenditure) => run(edit(b, { inExpenditure }))}
+            onScheduled={(b, scheduledOn) => run(edit(b, { scheduledOn }))}
             onDay={(b, billingDay) => run(edit(b, { billingDay }))}
             onAmount={(b, amount) => edit(b, amount == null ? { amount, status: 'PENDING', paidOn: null } : { amount })}
             onDelete={askRemove}
@@ -205,9 +261,10 @@ function Bills({ today }: { today: string }) {
                 today={today}
                 accounts={accounts.data ?? []}
                 paidLabel="received"
-                onToggle={(b, paid) => run(edit(b, { status: paid ? 'PAID' : 'PENDING', paidOn: paid ? today : null }))}
+                onToggle={(b, paid) => run(edit(b, paidChange(b, paid, today)))}
                 onAccount={(b, accountId) => run(edit(b, { accountId }))}
                 onExpenditure={(b, inExpenditure) => run(edit(b, { inExpenditure }))}
+                onScheduled={(b, scheduledOn) => run(edit(b, { scheduledOn }))}
                 onDay={(b, billingDay) => run(edit(b, { billingDay }))}
                 onAmount={(b, amount) => edit(b, { amount })}
                 onDelete={askRemove}
@@ -291,6 +348,7 @@ function BillTable({
   onToggle,
   onAccount,
   onExpenditure,
+  onScheduled,
   onDay,
   onAmount,
   onDelete,
@@ -304,12 +362,13 @@ function BillTable({
   onToggle: (b: MonthItem, paid: boolean) => void;
   onAccount: (b: MonthItem, accountId: string) => void;
   onExpenditure: (b: MonthItem, inExpenditure: boolean) => void;
+  onScheduled: (b: MonthItem, scheduledOn: string | null) => void;
   onDay: (b: MonthItem, billingDay: number | null) => void;
   onAmount: (b: MonthItem, amount: number | null) => Promise<unknown>;
   onDelete: (b: MonthItem) => void;
 }) {
-  // Pay never counts toward Expenditure, so the income table has no such column.
-  const showExpenditure = rows.some((b) => b.kind !== 'INCOME');
+  // Pay is never scheduled and never counts toward Expenditure, so the income table has neither column.
+  const hasBills = rows.some((b) => b.kind !== 'INCOME');
   return (
     <div className="overflow-x-auto">
       <table aria-label={title} className="w-full text-sm">
@@ -317,11 +376,15 @@ function BillTable({
           <tr>
             <th className="border-l-4 border-l-transparent py-2 pl-3 capitalize">{paidLabel}</th>
             <th className="py-2">Due</th>
+            {hasBills && (
+              <th className="py-2" title="The day the payment is set up to go out. No reminder before then; on that day it's marked paid.">
+                Scheduled
+              </th>
+            )}
             <th className="py-2">Name</th>
             <th className="py-2">From</th>
             <th className="py-2 text-right">Amount</th>
-            {showExpenditure && <th className="py-2 pl-4 text-center">In expenditure</th>}
-            <th className="py-2 pl-4">Status</th>
+            {hasBills && <th className="py-2 pl-4 text-center">In expenditure</th>}
             <th className="py-2" />
           </tr>
         </thead>
@@ -331,7 +394,7 @@ function BillTable({
           return (
             <tbody key={kind}>
               <tr>
-                <th colSpan={showExpenditure ? 8 : 7} scope="rowgroup" className="pb-1 pt-4 text-left font-normal">
+                <th colSpan={hasBills ? 8 : 6} scope="rowgroup" className="pb-1 pt-4 text-left font-normal">
                   <KindBadge kind={kind} />
                   <span className="ml-2 text-xs tabular-nums opacity-60">
                     {group.length} · <MoneyText value={group.reduce((s, b) => s + (b.amount ?? 0), 0)} />
@@ -355,17 +418,30 @@ function BillTable({
                         onChange={(e) => onToggle(b, e.target.checked)}
                       />
                     </td>
-                    <td className="py-2">
-                      <input
-                        type="date"
-                        aria-label={`${b.name} due date`}
+                    <td className="py-2 pr-3">
+                      <DateText
+                        text={dueText(b, month, today)}
+                        value={b.billingDay ? dueDate(month, b.billingDay) : ''}
+                        label={`${b.name} due date`}
+                        title="Change the due date for this month"
+                        tone={overdue ? 'font-medium text-red-700 dark:text-red-400' : b.billingDay == null ? 'opacity-60' : ''}
                         min={`${month}-01`}
                         max={dueDate(month, 31)}
-                        value={b.billingDay ? dueDate(month, b.billingDay) : ''}
-                        onChange={(e) => onDay(b, e.target.value ? Number(e.target.value.slice(8)) : null)}
-                        className="rounded border border-transparent bg-transparent px-1 py-0.5 tabular-nums hover:border-black/20 dark:[color-scheme:dark] dark:hover:border-white/20"
+                        onChange={(v) => onDay(b, v ? Number(v.slice(8)) : null)}
                       />
                     </td>
+                    {hasBills && (
+                      <td className="py-2 pr-3">
+                        <DateText
+                          text={b.scheduledOn ? formatShortDate(b.scheduledOn) : '—'}
+                          value={b.scheduledOn ?? ''}
+                          label={`${b.name} scheduled date`}
+                          title="Set when the payment goes out"
+                          tone={b.scheduledOn ? '' : 'opacity-60'}
+                          onChange={(v) => onScheduled(b, v || null)}
+                        />
+                      </td>
+                    )}
                     <td className="py-2">{b.name}</td>
                     <td className="py-2">
                       <select
@@ -385,7 +461,7 @@ function BillTable({
                     <td className="py-2 text-right">
                       <InlineAmount value={b.amount} label={`${b.name} amount`} onSave={(v) => onAmount(b, v)} />
                     </td>
-                    {showExpenditure && (
+                    {hasBills && (
                       <td className="py-2 pl-4 text-center">
                         <input
                           type="checkbox"
@@ -395,9 +471,6 @@ function BillTable({
                         />
                       </td>
                     )}
-                    <td className={`py-2 pl-4 ${overdue ? 'font-medium text-red-700 dark:text-red-400' : 'opacity-70'}`}>
-                      {statusText(b, month, today)}
-                    </td>
                     <td className="py-2 text-right">
                       <button onClick={() => onDelete(b)} aria-label={`Remove ${b.name}`} className="px-2 text-red-700 hover:underline">
                         Remove

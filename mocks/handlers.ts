@@ -44,7 +44,7 @@ export const byCategoryFixture = [
 
 const chase = { accountId: 'a1', accountName: 'Chase' };
 const dcu = { accountId: 'a2', accountName: 'DCU' };
-const row = { recurringItemId: 'r', sortOrder: 0, status: 'PENDING' as const, paidOn: null };
+const row = { recurringItemId: 'r', sortOrder: 0, status: 'PENDING' as const, paidOn: null, scheduledOn: null };
 const spend = { inExpenditure: true };
 const monthly = { frequency: 'MONTHLY' as const, secondDay: null, anchorDate: null, inExpenditure: true };
 

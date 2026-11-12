@@ -3,13 +3,20 @@ import type { ImportPreview, ImportResult } from '../types';
 
 const API_ORIGIN = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:8080';
 
+/** Columns are header names. The amount is one signed `amountColumn`, or `debitColumn` (out) and `creditColumn` (in). */
 export interface ImportCsvInput {
   file: File;
   accountId: string;
   dateColumn: string;
-  amountColumn: string;
   descriptionColumn: string;
+  amountColumn?: string;
+  debitColumn?: string;
+  creditColumn?: string;
   dateFormat: string;
+  /** For card statements that show a purchase as positive. */
+  invertAmounts?: boolean;
+  /** Checks the file without saving anything. */
+  dryRun?: boolean;
 }
 
 export function previewCsv(file: File): Promise<ImportPreview> {
@@ -18,14 +25,12 @@ export function previewCsv(file: File): Promise<ImportPreview> {
   return apiFetch<ImportPreview>('/import/preview', { method: 'POST', body: form });
 }
 
-export function importCsv(input: ImportCsvInput): Promise<ImportResult> {
+export function importCsv({ file, ...fields }: ImportCsvInput): Promise<ImportResult> {
   const form = new FormData();
-  form.append('file', input.file);
-  form.append('accountId', input.accountId);
-  form.append('dateColumn', input.dateColumn);
-  form.append('amountColumn', input.amountColumn);
-  form.append('descriptionColumn', input.descriptionColumn);
-  form.append('dateFormat', input.dateFormat);
+  form.append('file', file);
+  for (const [name, value] of Object.entries(fields)) {
+    if (value !== undefined && value !== '') form.append(name, String(value));
+  }
   return apiFetch<ImportResult>('/import/transactions', { method: 'POST', body: form });
 }
 

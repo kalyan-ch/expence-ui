@@ -83,16 +83,28 @@ export interface ImportRowError {
   message: string;
 }
 
+/** One row as the API read it: the check that the date and sign came out right. */
+export interface ImportedRow {
+  date: string;
+  description: string;
+  amount: number;
+}
+
+/** A skip is a row already in the ledger; an error is a row that couldn't be read. On a dry run `imported` is what would import. */
 export interface ImportResult {
   imported: number;
   skipped: number;
   errors: ImportRowError[];
+  /** The first 5 rows to import. */
+  sample: ImportedRow[];
 }
 
 export interface ImportPreview {
   headers: string[];
   /** First 5 data rows. */
   sampleRows: string[][];
+  /** Data rows in the whole file. */
+  rowCount: number;
 }
 
 export interface Transfer {
@@ -143,6 +155,8 @@ export interface MonthItem {
   amount: number | null;
   billingDay: number | null;
   inExpenditure: boolean;
+  /** ISO `YYYY-MM-DD` the payment is set up to go out. Reminders skip the bill; on that day it is marked paid. */
+  scheduledOn: string | null;
   sortOrder: number;
   status: ItemStatus;
   /** ISO `YYYY-MM-DD`; set only when PAID. */

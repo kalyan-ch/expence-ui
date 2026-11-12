@@ -61,8 +61,29 @@ describe('BillsPage', () => {
 
     expect(within(await billRow('Car')).getByText('Overdue since Oct 10')).toBeInTheDocument();
     expect(within(await billRow('Amex Card')).getByText('Due Oct 27')).toBeInTheDocument();
-    expect(within(await billRow('Discover Card')).getByText('Set amount')).toBeInTheDocument();
+    // No amount yet, so nothing is overdue: it just shows when it's due.
+    expect(within(await billRow('Discover Card')).getByText('Due Oct 7')).toBeInTheDocument();
     expect(screen.getByText(/2 overdue/)).toBeInTheDocument();
+  });
+
+  it('a paid bill shows its due date, and a bill with no day shows a dash', async () => {
+    server.use(
+      http.get('*/api/months/:month', ({ params }) =>
+        HttpResponse.json({
+          ...monthFixture,
+          month: params.month,
+          items: monthFixture.items.map((i) =>
+            i.name === 'Car' ? { ...i, status: 'PAID', paidOn: '2026-10-02' } : i.name === 'Amex Card' ? { ...i, billingDay: null } : i,
+          ),
+        }),
+      ),
+    );
+    renderPage();
+
+    const car = await billRow('Car');
+    expect(within(car).getByRole('button', { name: 'Due Oct 10' })).toBeInTheDocument();
+    expect(within(car).queryByText(/Paid Oct/)).not.toBeInTheDocument();
+    expect(within(await billRow('Amex Card')).getByRole('button', { name: '—', description: 'Change the due date for this month' })).toBeInTheDocument();
   });
 
   it('ticking paid sends the whole row with today as the paid date', async () => {
@@ -83,7 +104,38 @@ describe('BillsPage', () => {
       status: 'PAID',
       paidOn: '2026-10-13',
       inExpenditure: true,
+      scheduledOn: null,
     });
+  });
+
+  it('a scheduled date can be picked; paychecks have no such column', async () => {
+    const seen = recordItemPuts();
+    renderPage();
+
+    const row = await billRow('Amex Card');
+    expect(within(row).getByRole('button', { name: '—', description: 'Set when the payment goes out' })).toBeInTheDocument();
+    fireEvent.change(within(row).getByLabelText('Amex Card scheduled date'), { target: { value: '2026-10-25' } });
+
+    await waitFor(() => expect(seen).toHaveLength(1));
+    expect(seen[0].body).toMatchObject({ name: 'Amex Card', status: 'PENDING', scheduledOn: '2026-10-25' });
+    expect(screen.queryByLabelText('Salary 1 scheduled date')).not.toBeInTheDocument();
+  });
+
+  it('unticking a bill paid on its scheduled day clears the day so it stays unpaid', async () => {
+    const paidAmex = {
+      ...monthFixture,
+      items: monthFixture.items.map((i) => (i.name === 'Amex Card' ? { ...i, status: 'PAID', paidOn: '2026-10-05', scheduledOn: '2026-10-05' } : i)),
+    };
+    server.use(http.get('*/api/months/:month', () => HttpResponse.json(paidAmex)));
+    const seen = recordItemPuts(paidAmex as typeof monthFixture);
+    const user = userEvent.setup();
+    renderPage();
+
+    expect(within(await billRow('Amex Card')).getByRole('button', { name: 'Oct 5' })).toBeInTheDocument();
+    await user.click(within(await billRow('Amex Card')).getByRole('checkbox', { name: 'Amex Card paid' }));
+
+    await waitFor(() => expect(seen).toHaveLength(1));
+    expect(seen[0].body).toMatchObject({ status: 'PENDING', paidOn: null, scheduledOn: null });
   });
 
   it('unticking In expenditure saves just that choice; paychecks have no such box', async () => {
