@@ -36,9 +36,13 @@ export function InlineAmount({
           setDraft(value == null ? '' : value.toFixed(2));
         }}
         aria-label={`${label}: ${value == null ? 'blank' : formatMoney(value)}. Edit`}
-        className={`tabular-nums hover:underline ${value == null ? 'opacity-60' : ''}`}
+        title="Click to edit"
+        className={`inline-flex items-center gap-1 rounded px-1 tabular-nums underline decoration-dashed decoration-1 underline-offset-4 hover:bg-black/5 hover:decoration-solid dark:hover:bg-white/10 ${value == null ? 'opacity-60' : ''}`}
       >
         {value == null ? 'Add' : formatMoney(value)}
+        <svg aria-hidden="true" viewBox="0 0 16 16" className="h-3 w-3 opacity-50" fill="none" stroke="currentColor" strokeWidth="1.5">
+          <path d="M11 2.5l2.5 2.5L5 13.5H2.5V11z" />
+        </svg>
       </button>
     );
   }
