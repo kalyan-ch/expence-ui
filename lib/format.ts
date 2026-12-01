@@ -94,3 +94,10 @@ export function formatSchedule(r: Pick<RecurringItem, 'frequency' | 'billingDay'
   if (r.anchorDate) return `${FREQUENCY_LABEL[r.frequency]} from ${formatShortDate(r.anchorDate)}`;
   return r.billingDay ? `Day ${r.billingDay}` : '—';
 }
+
+/** "0 0 8 * * *" reads as "every day at 08:00"; anything fancier is shown as written. */
+export function describeCron(cron: string) {
+  const [sec, min, hour, ...rest] = cron.trim().split(/\s+/);
+  const daily = sec === '0' && /^\d+$/.test(min) && /^\d+$/.test(hour) && rest.join(' ') === '* * *';
+  return daily ? `every day at ${hour.padStart(2, '0')}:${min.padStart(2, '0')}` : `on the schedule "${cron}"`;
+}

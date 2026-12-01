@@ -13,6 +13,8 @@ export interface ImportCsvInput {
   debitColumn?: string;
   creditColumn?: string;
   dateFormat: string;
+  /** The card's own category column; purchases no rule matched are filed by it. */
+  categoryColumn?: string;
   /** For card statements that show a purchase as positive. */
   invertAmounts?: boolean;
   /** Checks the file without saving anything. */

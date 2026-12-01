@@ -23,13 +23,15 @@ function renderPage() {
 }
 
 describe('AccountsPage', () => {
-  it('renders name, type, opening balance and current balance', async () => {
+  it('groups bank accounts and cards, each name linking to its page', async () => {
     renderPage();
 
-    const row = await screen.findByRole('row', { name: /Checking/ });
-    expect(within(row).getByText('CHECKING')).toBeInTheDocument();
+    const row = await screen.findByRole('row', { name: /^Checking/ });
+    expect(within(row).getByText('checking')).toBeInTheDocument();
     expect(within(row).getByText('$100.00')).toBeInTheDocument();
     expect(within(row).getByText('$58.00')).toBeInTheDocument();
+    expect(within(row).getByRole('link', { name: 'Checking' })).toHaveAttribute('href', '/accounts/a1');
+    expect(screen.getAllByRole('rowheader').map((h) => h.textContent)).toEqual(['Bank accounts', 'Credit cards']);
   });
 
   it('creating an account posts and the row appears', async () => {

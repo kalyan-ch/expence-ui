@@ -6,7 +6,11 @@ export interface TransactionFilters {
   to?: string;
   accountId?: string;
   categoryId?: string;
+  /** Only rows with no category. */
+  uncategorized?: boolean;
   type?: TransactionType;
+  /** Text the description contains, ignoring case. */
+  q?: string;
   page?: number;
   size?: number;
 }
@@ -27,7 +31,9 @@ function queryString(filters: TransactionFilters): string {
   if (filters.to) params.set('to', filters.to);
   if (filters.accountId) params.set('accountId', filters.accountId);
   if (filters.categoryId) params.set('categoryId', filters.categoryId);
+  if (filters.uncategorized) params.set('uncategorized', 'true');
   if (filters.type) params.set('type', filters.type);
+  if (filters.q) params.set('q', filters.q);
   if (filters.page !== undefined) params.set('page', String(filters.page));
   if (filters.size !== undefined) params.set('size', String(filters.size));
   const qs = params.toString();

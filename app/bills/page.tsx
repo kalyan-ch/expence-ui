@@ -11,7 +11,11 @@ import { KIND_ORDER, KIND_TONE, KindBadge } from '../../components/KindBadge';
 import { MoneyText } from '../../components/MoneyText';
 import { ApiError } from '../../lib/api/client';
 import type { MonthItemInput } from '../../lib/api/months';
-import { formatMonth, formatShortDate, isoDate, shiftMonth } from '../../lib/format';
+import { MonthSwitcher } from '../../components/MonthSwitcher';
+import { ExpenditureTrend } from '../ExpenditureTrend';
+import { dueDate, dueText, isOverdue, isPaid, paidChange, toInput } from '../../lib/bills';
+import { formatMonth, formatShortDate } from '../../lib/format';
+import { useMonthParam } from '../../lib/hooks/useMonthParam';
 import { usePaymentAccounts } from '../../lib/hooks/useAccounts';
 import { useRecurringItems } from '../../lib/hooks/useRecurringItems';
 import {
@@ -52,25 +56,6 @@ export default function BillsPage() {
       </section>
     );
   return <Bills today={today} />;
-}
-
-/** Due date in the plan month; a day past a short month's end falls on its last day. */
-function dueDate(month: string, day: number): string {
-  const [year, mon] = month.split('-').map(Number);
-  return isoDate(new Date(year, mon - 1, Math.min(day, new Date(year, mon, 0).getDate())));
-}
-
-const isPaid = (b: MonthItem) => b.status === 'PAID';
-const isOverdue = (b: MonthItem, month: string, today: string) =>
-  !isPaid(b) && b.amount != null && b.billingDay != null && dueDate(month, b.billingDay) < today;
-
-/** Paid or not, a bill shows when it's due; only an unpaid one can be overdue or due today. */
-function dueText(b: MonthItem, month: string, today: string) {
-  // A bill with no day on its template (groceries, savings) is just undated, not missing something.
-  if (b.billingDay == null) return '—';
-  const due = dueDate(month, b.billingDay);
-  if (isOverdue(b, month, today)) return `Overdue since ${formatShortDate(due)}`;
-  return due === today && !isPaid(b) ? 'Due today' : `Due ${formatShortDate(due)}`;
 }
 
 /**
@@ -122,19 +107,9 @@ function DateText({
   );
 }
 
-/** Unticking a bill whose scheduled day has passed clears that day too, or the next load would mark it paid again. */
-function paidChange(b: MonthItem, paid: boolean, today: string): Partial<MonthItemInput> {
-  if (paid) return { status: 'PAID', paidOn: today };
-  return { status: 'PENDING', paidOn: null, ...(b.scheduledOn && b.scheduledOn <= today ? { scheduledOn: null } : {}) };
-}
-
-function toInput(b: MonthItem, change: Partial<MonthItemInput> = {}): MonthItemInput {
-  const { name, kind, accountId, amount, billingDay, status, paidOn, inExpenditure, scheduledOn } = b;
-  return { name, kind, accountId, amount, billingDay, status, paidOn, inExpenditure, scheduledOn, ...change };
-}
 
 function Bills({ today }: { today: string }) {
-  const [month, setMonth] = useState(today.slice(0, 7));
+  const [month, setMonth] = useMonthParam(today);
   const { data, isPending, error } = useMonth(month);
   const accounts = usePaymentAccounts();
   const add = useAddMonthItem(month);
@@ -170,19 +145,8 @@ function Bills({ today }: { today: string }) {
   return (
     <section className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <div className="flex items-center gap-2">
-          <button onClick={() => setMonth(shiftMonth(month, -1))} aria-label="Previous month" className="rounded px-2 py-1 text-xl hover:bg-black/5">
-            ‹
-          </button>
-          <h1 className="min-w-36 text-center text-2xl font-semibold">{formatMonth(month)}</h1>
-          <button onClick={() => setMonth(shiftMonth(month, 1))} aria-label="Next month" className="rounded px-2 py-1 text-xl hover:bg-black/5">
-            ›
-          </button>
-        </div>
+        <MonthSwitcher month={month} onChange={setMonth} />
         <div className="flex items-center gap-4 text-sm">
-          <Link href="/recurring" className="opacity-70 hover:underline">
-            Edit recurring bills
-          </Link>
           <button
             onClick={() => setAdding(true)}
             className="rounded bg-black px-3 py-2 text-white dark:bg-white dark:text-black"
@@ -200,7 +164,7 @@ function Bills({ today }: { today: string }) {
         <EmptyState
           message="No bills in this month. "
           action={
-            <Link href="/recurring" className="underline">
+            <Link href="/bills/recurring" className="underline">
               Set up recurring bills
             </Link>
           }
@@ -302,6 +266,8 @@ function Bills({ today }: { today: string }) {
           onCancel={() => setConfirm(null)}
         />
       )}
+
+      <ExpenditureTrend thisMonth={today.slice(0, 7)} />
     </section>
   );
 }

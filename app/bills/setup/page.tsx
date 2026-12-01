@@ -60,7 +60,7 @@ export default function BillSetupPage() {
 
   return (
     <section className="space-y-6">
-      <PageHeader title="Set up bills" back={{ href: '/bills', label: 'Bills' }} />
+      <PageHeader title="Set up bills" />
       <ol aria-label="Setup steps" className="flex flex-wrap gap-2 text-sm">
         {STEPS.map((s, i) => (
           <li
@@ -315,7 +315,7 @@ function BillsStep({ onBack, onNext }: { onBack: () => void; onNext: () => void 
       />
       <p className="text-xs opacity-60">
         You can edit, reorder or retire these later on{' '}
-        <Link href="/recurring" className="underline">
+        <Link href="/bills/recurring" className="underline">
           Recurring bills
         </Link>
         .

@@ -17,10 +17,9 @@ function useRecurringMutation<V>(fn: (vars: V) => Promise<unknown>) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: fn,
-    // A new item also joins months already opened, so those are refetched too.
+    // A new item also joins months already opened, and a new card bill may create its card account.
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['recurring-items'] });
-      qc.invalidateQueries({ queryKey: ['months'] });
+      for (const key of ['recurring-items', 'months', 'accounts']) qc.invalidateQueries({ queryKey: [key] });
     },
   });
 }

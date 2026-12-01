@@ -1,14 +1,15 @@
 'use client';
 
+import { useSearchParams } from 'next/navigation';
 import { useState } from 'react';
-import { ErrorBanner } from '../../components/ErrorBanner';
-import { MoneyText } from '../../components/MoneyText';
-import { PageHeader } from '../../components/PageHeader';
-import { formatDate } from '../../lib/format';
-import { useAccounts } from '../../lib/hooks/useAccounts';
-import { useImportCheck, useImportCsv, usePreviewCsv } from '../../lib/hooks/useImport';
-import { DATE_FORMATS, guessMapping, isComplete, toImportInput, type Mapping } from '../../lib/statementMapping';
-import type { Account, ImportPreview, ImportResult } from '../../lib/types';
+import { ErrorBanner } from '../../../components/ErrorBanner';
+import { MoneyText } from '../../../components/MoneyText';
+import { PageHeader } from '../../../components/PageHeader';
+import { formatDate } from '../../../lib/format';
+import { useAccounts, useCreateAccount } from '../../../lib/hooks/useAccounts';
+import { useImportCheck, useImportCsv, usePreviewCsv } from '../../../lib/hooks/useImport';
+import { DATE_FORMATS, guessMapping, isComplete, toImportInput, type Mapping } from '../../../lib/statementMapping';
+import type { Account, ImportPreview, ImportResult } from '../../../lib/types';
 
 const inputClass = 'w-full rounded border border-black/20 bg-transparent px-2 py-1.5 dark:border-white/20';
 const primaryClass = 'rounded bg-black px-3 py-2 text-sm text-white disabled:opacity-50 dark:bg-white dark:text-black';
@@ -19,7 +20,8 @@ const MAX_ERRORS = 10;
 /** Bank and credit card statements: pick the file, check the columns against a dry run, then import. */
 export default function ImportPage() {
   const { data: accounts = [], error: accountsError } = useAccounts();
-  const [accountId, setAccountId] = useState('');
+  // An account page's "Import statement" link picks the account.
+  const [accountId, setAccountId] = useState(useSearchParams().get('account') ?? '');
   const [file, setFile] = useState<File | null>(null);
   const [mapping, setMapping] = useState<Mapping | null>(null);
   // A new key clears the file input after an import.
@@ -89,7 +91,12 @@ export default function ImportPage() {
             />
           </Labelled>
         </div>
-        {!accounts.length && !accountsError && <p className="opacity-70">Create an account first, on the Accounts page.</p>}
+        <NewCardAccount
+          onCreated={(a) => {
+            setAccountId(a.id);
+            guess(preview.data, a);
+          }}
+        />
         {preview.error && <ErrorBanner error={preview.error} />}
       </Card>
 
@@ -123,6 +130,46 @@ export default function ImportPage() {
         )
       )}
     </section>
+  );
+}
+
+/** A card statement needs its own account; cards usually exist only as bills until one is imported. */
+function NewCardAccount({ onCreated }: { onCreated: (a: Account) => void }) {
+  const create = useCreateAccount();
+  const [name, setName] = useState<string | null>(null);
+
+  async function add(e: React.FormEvent) {
+    e.preventDefault();
+    const account = await create.mutateAsync({ name: name!.trim(), type: 'CREDIT_CARD', openingBalance: 0, paymentAccount: false });
+    setName(null);
+    onCreated(account);
+  }
+
+  if (name === null) {
+    return (
+      <button type="button" onClick={() => setName('')} className="text-left underline decoration-dotted underline-offset-4 opacity-80 hover:opacity-100">
+        + Add a credit card account
+      </button>
+    );
+  }
+  return (
+    <form onSubmit={add} className="flex flex-wrap items-center gap-2">
+      <input
+        aria-label="Card name"
+        placeholder="e.g. Amex Platinum"
+        autoFocus
+        value={name}
+        onChange={(e) => setName(e.target.value)}
+        className={`${inputClass} max-w-64`}
+      />
+      <button type="submit" disabled={!name.trim() || create.isPending} className={primaryClass}>
+        Add card
+      </button>
+      <button type="button" onClick={() => setName(null)} className={secondaryClass}>
+        Cancel
+      </button>
+      {create.error && <ErrorBanner error={create.error} />}
+    </form>
   );
 }
 
@@ -179,6 +226,12 @@ function Columns({ preview, mapping, onChange }: { preview: ImportPreview; mappi
           </select>
         </Labelled>
         <ColumnSelect label="Description" value={mapping.descriptionColumn} headers={headers} onChange={(v) => set({ descriptionColumn: v })} />
+        <ColumnSelect
+          label="Card's category (optional)"
+          value={mapping.categoryColumn}
+          headers={headers}
+          onChange={(v) => set({ categoryColumn: v })}
+        />
       </div>
 
       <fieldset className="space-y-2">
@@ -268,6 +321,7 @@ function Check({ result }: { result: ImportResult }) {
               <tr>
                 <th className="py-1">Date</th>
                 <th className="py-1">Description</th>
+                <th className="py-1">Category</th>
                 <th className="py-1 text-right">Amount</th>
               </tr>
             </thead>
@@ -276,6 +330,7 @@ function Check({ result }: { result: ImportResult }) {
                 <tr key={i} className="border-b border-black/5 dark:border-white/10">
                   <td className="py-1 whitespace-nowrap">{formatDate(r.date)}</td>
                   <td className="py-1">{r.description}</td>
+                  <td className="py-1 opacity-70">{r.category ?? '—'}</td>
                   <td className="py-1 text-right">
                     <MoneyText value={r.amount} />
                   </td>

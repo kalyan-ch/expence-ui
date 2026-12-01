@@ -7,17 +7,20 @@ import type { CategoryTotal } from '../../lib/types';
 const SLOTS = 6;
 
 /**
- * Part-to-whole donut, at most six slices: past that the tail folds into "Other"
+ * Part-to-whole donut, at most six slices: past that the tail folds into one "N more categories" slice
  * (never a generated seventh hue). The list beside it is the direct-label and
- * table view, so identity never rests on colour alone.
+ * table view, so identity never rests on colour alone. A category that nets to a credit (more refunded than
+ * spent) has no slice to draw, so it is left out here and shown by the caller's table.
  */
-export function CategoryDonut({ title, data }: { title: string; data: CategoryTotal[] }) {
+export function CategoryDonut({ title, data: all }: { title: string; data: CategoryTotal[] }) {
+  const data = all.filter((d) => d.total > 0);
   const slices =
     data.length <= SLOTS
       ? data.map((d) => ({ name: d.categoryName, total: d.total }))
       : [
           ...data.slice(0, SLOTS - 1).map((d) => ({ name: d.categoryName, total: d.total })),
-          { name: 'Other', total: data.slice(SLOTS - 1).reduce((sum, d) => sum + d.total, 0) },
+          // Named by count, not "Other": that is also a real category, and two "Other"s read as one bug.
+          { name: `${data.length - SLOTS + 1} more categories`, total: data.slice(SLOTS - 1).reduce((sum, d) => sum + d.total, 0) },
         ];
   const sum = slices.reduce((s, d) => s + d.total, 0);
   const color = (i: number) => `var(--series-${i + 1})`;

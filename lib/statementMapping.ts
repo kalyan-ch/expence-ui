@@ -20,6 +20,8 @@ export interface Mapping {
   creditColumn: string;
   dateFormat: string;
   invertAmounts: boolean;
+  /** The card's own category column, if the file has one. */
+  categoryColumn: string;
 }
 
 /** The first header matching each pattern in turn, so exact names beat loose ones. */
@@ -66,6 +68,7 @@ export function guessMapping(headers: string[], rows: string[][], accountType?: 
     creditColumn: find(headers, /credit|deposit|money in/i),
     dateFormat: guessDateFormat(column(dateColumn)[0]),
     invertAmounts: accountType === 'CREDIT_CARD' && amounts.filter((n) => n > 0).length > amounts.length / 2,
+    categoryColumn: find(headers, /^category$/i, /category/i),
   };
 }
 
@@ -82,6 +85,7 @@ export function toImportInput(file: File, accountId: string, m: Mapping): Import
     dateColumn: m.dateColumn,
     descriptionColumn: m.descriptionColumn,
     dateFormat: m.dateFormat,
+    ...(m.categoryColumn && { categoryColumn: m.categoryColumn }),
     ...(signed ? { amountColumn: m.amountColumn, invertAmounts: m.invertAmounts } : { debitColumn: m.debitColumn, creditColumn: m.creditColumn }),
   };
 }

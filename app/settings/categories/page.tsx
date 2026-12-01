@@ -1,18 +1,18 @@
 'use client';
 
 import { useState } from 'react';
-import { ConfirmDialog } from '../../components/ConfirmDialog';
-import { EmptyState } from '../../components/EmptyState';
-import { ErrorBanner } from '../../components/ErrorBanner';
-import { PageHeader } from '../../components/PageHeader';
-import { ApiError } from '../../lib/api/client';
+import { ConfirmDialog } from '../../../components/ConfirmDialog';
+import { EmptyState } from '../../../components/EmptyState';
+import { ErrorBanner } from '../../../components/ErrorBanner';
+import { PageHeader } from '../../../components/PageHeader';
+import { ApiError } from '../../../lib/api/client';
 import {
   useCategories,
   useCreateCategory,
   useDeleteCategory,
   useRenameCategory,
-} from '../../lib/hooks/useCategories';
-import type { Category, CategoryKind } from '../../lib/types';
+} from '../../../lib/hooks/useCategories';
+import type { Category, CategoryKind } from '../../../lib/types';
 import { CategoryDialog } from './CategoryDialog';
 
 const KINDS: { kind: CategoryKind; label: string }[] = [

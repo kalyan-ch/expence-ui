@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
-import { handlers } from '../../mocks/handlers';
+import { handlers } from '../../../mocks/handlers';
 import ImportPage from './page';
 
 const server = setupServer(...handlers);
@@ -91,5 +91,28 @@ describe('ImportPage', () => {
     await upload(user);
 
     expect(await screen.findByRole('alert')).toHaveTextContent("The file isn't a readable CSV");
+  });
+});
+
+describe('ImportPage card accounts', () => {
+  it('adds a credit card account in place and imports into it', async () => {
+    const created: unknown[] = [];
+    server.use(
+      http.post('*/api/accounts', async ({ request }) => {
+        const body = (await request.json()) as Record<string, unknown>;
+        created.push(body);
+        return HttpResponse.json({ id: 'a9', balance: 0, ...body }, { status: 201 });
+      }),
+    );
+    const user = userEvent.setup();
+    renderPage();
+    await screen.findByRole('option', { name: 'Checking (checking)' });
+
+    await user.click(screen.getByRole('button', { name: '+ Add a credit card account' }));
+    await user.type(screen.getByLabelText('Card name'), 'Amex Platinum');
+    await user.click(screen.getByRole('button', { name: 'Add card' }));
+
+    await waitFor(() => expect(created).toEqual([{ name: 'Amex Platinum', type: 'CREDIT_CARD', openingBalance: 0, paymentAccount: false }]));
+    expect(screen.getByRole('button', { name: '+ Add a credit card account' })).toBeInTheDocument();
   });
 });

@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
-import { accountsFixture, handlers, recurringFixture } from '../../mocks/handlers';
+import { accountsFixture, handlers, recurringFixture } from '../../../mocks/handlers';
 import RecurringItemsPage from './page';
 
 const server = setupServer(...handlers);
@@ -42,9 +42,9 @@ describe('RecurringItemsPage', () => {
     expect(rows[2]).toHaveTextContent(/Car.*DCU/);
   });
 
-  it('links back to Bills above the title', async () => {
+  it('links to the setup guide', async () => {
     renderPage();
-    expect(await screen.findByRole('link', { name: /Bills/ })).toHaveAttribute('href', '/bills');
+    expect(await screen.findByRole('link', { name: 'Setup guide' })).toHaveAttribute('href', '/bills/setup');
   });
 
   it('unticking Active retires the bill', async () => {
@@ -100,9 +100,39 @@ describe('RecurringItemsPage', () => {
           anchorDate: null,
           sortOrder: 2,
           active: true,
+          // Left blank, the API makes a card account named after the bill.
+          cardAccountId: null,
         },
       ]),
     );
+  });
+
+  it('a card bill can pay into an existing card account, and shows which', async () => {
+    const seen: Record<string, unknown>[] = [];
+    server.use(
+      http.get('*/api/recurring-items', () =>
+        HttpResponse.json([...recurringFixture, { ...recurringFixture[1], id: 'r3', name: 'Amex Card', kind: 'CARD_PAYMENT', cardAccountId: 'a3', cardAccountName: 'Visa' }]),
+      ),
+      http.post('*/api/recurring-items', async ({ request }) => {
+        seen.push((await request.json()) as Record<string, unknown>);
+        return HttpResponse.json(recurringFixture[0], { status: 201 });
+      }),
+    );
+    const user = userEvent.setup();
+    renderPage();
+    expect(await screen.findByText('pays Visa')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'New bill' }));
+    await user.type(screen.getByLabelText('Name'), 'Sapphire');
+    expect(screen.queryByLabelText(/Card account/)).not.toBeInTheDocument();
+    await user.selectOptions(screen.getByLabelText('Kind'), 'CARD_PAYMENT');
+    // Only credit card accounts are offered.
+    const card = screen.getByLabelText(/Card account/);
+    expect(within(card).getAllByRole('option').map((o) => o.textContent)).toEqual(['New card account named after the bill', 'Visa']);
+    await user.selectOptions(card, 'a3');
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+
+    await waitFor(() => expect(seen[0]).toMatchObject({ name: 'Sapphire', kind: 'CARD_PAYMENT', cardAccountId: 'a3' }));
   });
 
   it('clicking a schedule opens the edit dialog, where the frequency and days can change', async () => {

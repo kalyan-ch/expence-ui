@@ -13,6 +13,10 @@ export function listAccounts(): Promise<Account[]> {
   return apiFetch<Account[]>('/accounts');
 }
 
+export function getAccount(id: string): Promise<Account> {
+  return apiFetch<Account>(`/accounts/${id}`);
+}
+
 export function createAccount(body: CreateAccountInput): Promise<Account> {
   return apiFetch<Account>('/accounts', { method: 'POST', body: JSON.stringify(body) });
 }

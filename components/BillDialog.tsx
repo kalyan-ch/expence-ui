@@ -19,6 +19,8 @@ export interface BillValues {
   frequency?: ItemFrequency;
   secondDay?: number | null;
   anchorDate?: string | null;
+  /** Card payments, when `cards` is given: null makes a card account named after the bill. */
+  cardAccountId?: string | null;
 }
 
 const KINDS: ItemKind[] = ['EXPENSE', 'CARD_PAYMENT', 'SAVINGS', 'INCOME'];
@@ -30,6 +32,7 @@ const toNumber = (s: string) => (s === '' ? null : Number(s));
  * Add or edit a bill or paycheck. Amount and billing day may be left blank.
  * `amountField` is the API's name for the amount, so its 400 error lands under the input.
  * `schedule` adds how often it repeats: one or two fixed days, or every 1 or 2 weeks from a payday.
+ * `cards` adds, for a card payment, the credit card account it pays into.
  */
 export function BillDialog({
   title,
@@ -37,6 +40,7 @@ export function BillDialog({
   accounts,
   amountField = 'amount',
   schedule,
+  cards,
   onSubmit,
   onClose,
 }: {
@@ -45,6 +49,7 @@ export function BillDialog({
   accounts: Account[];
   amountField?: string;
   schedule?: boolean;
+  cards?: Account[];
   onSubmit: (values: BillValues) => Promise<unknown>;
   onClose: () => void;
 }) {
@@ -56,6 +61,8 @@ export function BillDialog({
   const [frequency, setFrequency] = useState<ItemFrequency>(bill?.frequency ?? 'MONTHLY');
   const [secondDay, setSecondDay] = useState(toText(bill?.secondDay));
   const [anchorDate, setAnchorDate] = useState(bill?.anchorDate ?? '');
+  const [cardAccountId, setCardAccountId] = useState(bill?.cardAccountId ?? '');
+  const pickCard = !!cards && kind === 'CARD_PAYMENT';
   const fixedDays = frequency === 'MONTHLY' || frequency === 'TWICE_MONTHLY';
   const [error, setError] = useState<ApiError | null>(null);
   const [saving, setSaving] = useState(false);
@@ -76,6 +83,7 @@ export function BillDialog({
           secondDay: frequency === 'TWICE_MONTHLY' ? toNumber(secondDay) : null,
           anchorDate: fixedDays ? null : anchorDate || null,
         }),
+        ...(pickCard && { cardAccountId: cardAccountId || null }),
       });
       onClose();
     } catch (err) {
@@ -124,6 +132,19 @@ export function BillDialog({
             </Link>
             .
           </p>
+        )}
+
+        {pickCard && (
+          <FormField id="bill-card" label="Card account (its statements import here)" error={fieldError('cardAccountId')}>
+            <select value={cardAccountId} onChange={(e) => setCardAccountId(e.target.value)}>
+              {!bill?.cardAccountId && <option value="">New card account named after the bill</option>}
+              {cards.map((a) => (
+                <option key={a.id} value={a.id}>
+                  {a.name}
+                </option>
+              ))}
+            </select>
+          </FormField>
         )}
 
         <FormField id="bill-amount" label="Amount (blank if nothing due)" error={fieldError(amountField)}>

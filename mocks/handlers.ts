@@ -19,9 +19,9 @@ export const accountsFixture = [
 ];
 
 export const categoriesFixture = [
-  { id: 'c1', name: 'Groceries', kind: 'EXPENSE' as const, isDefault: true },
-  { id: 'c2', name: 'Salary', kind: 'INCOME' as const, isDefault: true },
-  { id: 'c3', name: 'Pets', kind: 'EXPENSE' as const, isDefault: false },
+  { id: 'c1', name: 'Groceries', kind: 'EXPENSE' as const, isDefault: true, excluded: false },
+  { id: 'c2', name: 'Salary', kind: 'INCOME' as const, isDefault: true, excluded: false },
+  { id: 'c3', name: 'Pets', kind: 'EXPENSE' as const, isDefault: false, excluded: false },
 ];
 
 export const summaryFixture = {
@@ -99,6 +99,8 @@ export const handlers = [
     }),
   ),
   http.get('*/api/accounts', () => HttpResponse.json(accountsFixture)),
+  http.get('*/api/category-rules/merchants', () => HttpResponse.json([])),
+  http.get('*/api/notifications/status', () => HttpResponse.json({ enabled: true, cron: '0 0 8 * * *', zone: 'UTC', leadDays: 3 })),
   http.get('*/api/months', () => HttpResponse.json(monthsFixture)),
   http.get('*/api/months/:month', ({ params }) => HttpResponse.json({ ...monthFixture, month: params.month })),
   http.get('*/api/recurring-items', () => HttpResponse.json(recurringFixture)),

@@ -1,5 +1,7 @@
 'use client';
 
+import Link from 'next/link';
+
 import { useState } from 'react';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { EmptyState } from '../../components/EmptyState';
@@ -7,14 +9,21 @@ import { ErrorBanner } from '../../components/ErrorBanner';
 import { MoneyText } from '../../components/MoneyText';
 import { PageHeader } from '../../components/PageHeader';
 import { ApiError } from '../../lib/api/client';
+import { formatShortDate } from '../../lib/format';
 import {
   useAccounts,
   useCreateAccount,
   useDeleteAccount,
   useUpdateAccount,
 } from '../../lib/hooks/useAccounts';
-import type { Account } from '../../lib/types';
+import type { Account, AccountType } from '../../lib/types';
 import { AccountDialog } from './AccountDialog';
+
+/** Bank accounts first, then cards: card statements are imported into their own accounts. */
+const GROUPS: { label: string; types: AccountType[] }[] = [
+  { label: 'Bank accounts', types: ['CHECKING', 'SAVINGS', 'CASH'] },
+  { label: 'Credit cards', types: ['CREDIT_CARD'] },
+];
 
 export default function AccountsPage() {
   const { data: accounts, isPending, error } = useAccounts();
@@ -68,17 +77,31 @@ export default function AccountsPage() {
               <th className="py-2">Name</th>
               <th className="py-2">Type</th>
               <th className="py-2">Pays bills</th>
+              <th className="py-2">Latest transaction</th>
               <th className="py-2 text-right">Opening balance</th>
               <th className="py-2 text-right">Current balance</th>
               <th className="py-2" />
             </tr>
           </thead>
-          <tbody>
-            {accounts.map((a) => (
+          {GROUPS.map(({ label, types }) => {
+            const group = accounts.filter((a) => types.includes(a.type));
+            return group.length === 0 ? null : (
+          <tbody key={label}>
+            <tr>
+              <th colSpan={7} scope="rowgroup" className="pb-1 pt-4 text-left text-xs font-medium uppercase tracking-wide opacity-60">
+                {label}
+              </th>
+            </tr>
+            {group.map((a) => (
               <tr key={a.id} className="border-b border-black/5 dark:border-white/10">
-                <td className="py-2">{a.name}</td>
-                <td className="py-2">{a.type.replace('_', ' ')}</td>
+                <td className="py-2">
+                  <Link href={`/accounts/${a.id}`} className="font-medium hover:underline">
+                    {a.name}
+                  </Link>
+                </td>
+                <td className="py-2">{a.type.replace('_', ' ').toLowerCase()}</td>
                 <td className="py-2">{a.paymentAccount ? 'Yes' : '—'}</td>
+                <td className="py-2 opacity-70">{a.lastTransactionOn ? formatShortDate(a.lastTransactionOn) : '—'}</td>
                 <td className="py-2 text-right">
                   <MoneyText value={a.openingBalance} />
                 </td>
@@ -107,6 +130,8 @@ export default function AccountsPage() {
               </tr>
             ))}
           </tbody>
+            );
+          })}
         </table>
       )}
 

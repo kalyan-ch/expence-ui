@@ -1,16 +1,17 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { byCategoryFixture, handlers, summaryFixture, txFixture } from '../mocks/handlers';
-import DashboardPage from './page';
+import { handlers, monthFixture } from '../mocks/handlers';
+import HomePage from './page';
 
 const server = setupServer(...handlers);
 
 beforeAll(() => server.listen());
-// Only Date is faked, so MSW and React timers still run.
-beforeEach(() => vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 8, 15) }));
+// Only Date is faked, so MSW and React timers still run. The October fixture sheet is "this month".
+beforeEach(() => vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 9, 13) }));
 afterEach(() => {
   server.resetHandlers();
   vi.useRealTimers();
@@ -21,88 +22,79 @@ function renderPage() {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={qc}>
-      <DashboardPage />
+      <HomePage />
     </QueryClientProvider>,
   );
 }
 
-/** Records the query string of every request to `path`. */
-function recordRequests(path: string, body: unknown) {
-  const seen: URLSearchParams[] = [];
-  server.use(
-    http.get(`*/api/${path}`, ({ request }) => {
-      seen.push(new URL(request.url).searchParams);
-      return HttpResponse.json(body);
-    }),
-  );
-  return seen;
-}
-
-describe('DashboardPage', () => {
-  it('renders the four tiles for the current month', async () => {
-    const seen = recordRequests('reports/summary', summaryFixture);
+describe('HomePage', () => {
+  it('lists bills due this week with overdue ones flagged, and a tick marks one paid', async () => {
+    const puts: Record<string, unknown>[] = [];
+    server.use(
+      http.put('*/api/months/:month/items/:id', async ({ request }) => {
+        puts.push((await request.json()) as Record<string, unknown>);
+        // Every month change answers with the whole month.
+        return HttpResponse.json(monthFixture);
+      }),
+    );
+    const user = userEvent.setup();
     renderPage();
 
-    const tile = (name: string) => screen.findByRole('group', { name });
-    expect(await within(await tile('Total balance')).findByText('$58.00')).toBeInTheDocument();
-    expect(await within(await tile('Income')).findByText('$100.00')).toBeInTheDocument();
-    expect(await within(await tile('Expenses')).findByText('$42.00')).toBeInTheDocument();
-    expect(await within(await tile('Savings')).findByText('$58.00')).toBeInTheDocument();
-    expect(screen.getByLabelText('Month')).toHaveValue('2026-09');
-    expect(seen[0].get('month')).toBe('2026-09');
+    const due = await screen.findByRole('list', { name: 'Bills due' });
+    // Rent (1st) and Car (10th) are overdue; Amex on the 27th is more than a week out; Discover has no amount.
+    expect(within(due).getAllByRole('listitem').map((li) => li.textContent)).toEqual([
+      expect.stringContaining('Rent'),
+      expect.stringContaining('Car'),
+    ]);
+    expect(within(due).getByText('Overdue since Oct 10')).toBeInTheDocument();
+    expect(screen.getByText(/3 unpaid · \$2,823\.77 left to pay in Oct 2026/)).toBeInTheDocument();
+
+    await user.click(within(due).getByRole('checkbox', { name: 'Car paid' }));
+    await waitFor(() => expect(puts[0]).toMatchObject({ name: 'Car', status: 'PAID', paidOn: '2026-10-13' }));
   });
 
-  it('refetches the summary and donut when the month changes', async () => {
-    const summaries = recordRequests('reports/summary', summaryFixture);
-    const categories = recordRequests('reports/by-category', byCategoryFixture);
+  it("forecasts each account's month end and flags a missing starting balance", async () => {
     renderPage();
-    await screen.findByRole('group', { name: 'Income' });
 
-    fireEvent.change(screen.getByLabelText('Month'), { target: { value: '2026-08' } });
-
-    await waitFor(() => expect(summaries.at(-1)?.get('month')).toBe('2026-08'));
-    await waitFor(() => expect(categories.at(-1)?.get('from')).toBe('2026-08-01'));
-    expect(categories.at(-1)?.get('to')).toBe('2026-08-31');
-    expect(categories.at(-1)?.get('kind')).toBe('EXPENSE');
+    expect(await screen.findByText('Left at month end')).toBeInTheDocument();
+    expect(screen.getByText('$2,890.81')).toBeInTheDocument();
+    expect(screen.getByText('no starting balance yet')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: "→ Enter DCU's starting balance for Oct 2026" })).toHaveAttribute('href', '/bills');
   });
 
-  it('renders one labelled donut slice per category', async () => {
+  it('turns loose ends into a to-do list', async () => {
+    server.use(
+      http.get('*/api/category-rules/merchants', () => HttpResponse.json([{ key: 'a' }, { key: 'b' }])),
+      http.get('*/api/notifications/status', () => HttpResponse.json({ enabled: false, cron: '0 0 8 * * *', zone: 'UTC', leadDays: 3 })),
+      http.get('*/api/accounts', () =>
+        HttpResponse.json([
+          { id: 'a1', name: 'Checking', type: 'CHECKING', openingBalance: 0, balance: 0, paymentAccount: true, lastTransactionOn: '2026-10-12' },
+          { id: 'a3', name: 'Visa', type: 'CREDIT_CARD', openingBalance: 0, balance: 0, paymentAccount: false, lastTransactionOn: '2026-08-01' },
+          { id: 'a4', name: 'Amex', type: 'CREDIT_CARD', openingBalance: 0, balance: 0, paymentAccount: false, lastTransactionOn: null },
+        ]),
+      ),
+    );
     renderPage();
 
-    const donut = await screen.findByRole('figure', { name: 'Spending by category' });
-    await waitFor(() => expect(within(donut).getAllByRole('img')).toHaveLength(2));
-    expect(within(donut).getByRole('img', { name: 'Groceries: $30.00' })).toBeInTheDocument();
-    expect(within(donut).getByRole('img', { name: 'Pets: $12.00' })).toBeInTheDocument();
+    expect(await screen.findByRole('link', { name: '→ Categorize 2 merchants' })).toHaveAttribute('href', '/spending/categorize');
+    expect(await screen.findByRole('link', { name: "→ Import Visa's statement (latest transaction Aug 1)" })).toHaveAttribute('href', '/spending/import');
+    expect(screen.getByRole('link', { name: "→ Import Amex's statement (nothing imported yet)" })).toBeInTheDocument();
+    // Checking had a transaction yesterday, so it isn't asked for.
+    expect(screen.queryByRole('link', { name: /Import Checking/ })).not.toBeInTheDocument();
+    expect(await screen.findByRole('link', { name: '→ Set up Discord bill reminders' })).toHaveAttribute('href', '/settings/notifications');
   });
 
-  it('shows an empty state instead of a donut for a month without spending', async () => {
-    server.use(http.get('*/api/reports/by-category', () => HttpResponse.json([])));
+  it("compares the month's spending with last month and names the top categories", async () => {
+    server.use(
+      http.get('*/api/reports/summary', ({ request }) => {
+        const month = new URL(request.url).searchParams.get('month');
+        return HttpResponse.json({ month, totalBalance: 0, income: 0, expenses: month === '2026-10' ? 150 : 100, savings: 0 });
+      }),
+    );
     renderPage();
 
-    expect(await screen.findByText('No spending this month.')).toBeInTheDocument();
-    expect(screen.queryByRole('figure', { name: 'Spending by category' })).not.toBeInTheDocument();
-  });
-
-  it('lists the ten most recent transactions', async () => {
-    const rows = Array.from({ length: 10 }, (_, i) => ({ ...txFixture, id: `t${i}`, description: `Tx ${i}` }));
-    const seen = recordRequests('transactions', { content: rows, page: 0, size: 10, totalElements: 30, totalPages: 3 });
-    renderPage();
-
-    const recent = await screen.findByRole('region', { name: 'Recent transactions' });
-    await waitFor(() => expect(within(recent).getAllByRole('row')).toHaveLength(11)); // + header
-    expect(within(recent).getByRole('row', { name: /Tx 0/ })).toHaveTextContent('($42.00)');
-    expect(seen[0].get('size')).toBe('10');
-  });
-
-  it('labels each plan by its spending month and stops at this month', async () => {
-    vi.setSystemTime(new Date(2026, 9, 14));
-    renderPage();
-
-    const latest = await screen.findByRole('group', { name: "Sep '26 expenditure" });
-    expect(within(latest).getByText('$3,633.28')).toBeInTheDocument();
-    expect(within(screen.getByRole('group', { name: 'Highest month' })).getByText("Aug '26")).toBeInTheDocument();
-    // November's plan (opened early in Bills) is not drawn yet.
-    expect(screen.queryByText('$777.00')).not.toBeInTheDocument();
+    expect(await screen.findByText('$150.00')).toBeInTheDocument();
+    expect(await screen.findByText('50% more than Sep 2026')).toBeInTheDocument();
+    expect(screen.getByText('Groceries')).toBeInTheDocument();
   });
 });
-

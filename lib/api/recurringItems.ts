@@ -15,6 +15,8 @@ export interface RecurringItemInput {
   anchorDate?: string | null;
   /** Left out: unchanged on edit, the kind's default on create. */
   inExpenditure?: boolean;
+  /** Card payments: null keeps the current card, or creates one named after the bill. */
+  cardAccountId?: string | null;
 }
 
 export function listRecurringItems(): Promise<RecurringItem[]> {

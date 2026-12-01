@@ -52,7 +52,7 @@ describe('apiFetch', () => {
       ),
     );
 
-    const error = await apiFetch('/accounts', { method: 'POST' }).catch((e) => e);
+    const error = await apiFetch<never>('/accounts', { method: 'POST' }).catch((e) => e);
 
     expect(error).toBeInstanceOf(ApiError);
     expect(error.status).toBe(400);
@@ -68,7 +68,7 @@ describe('apiFetch', () => {
       }),
     );
 
-    const error = await apiFetch('/accounts').catch((e) => e);
+    const error = await apiFetch<never>('/accounts').catch((e) => e);
 
     expect(error).toBeInstanceOf(ApiError);
     expect(error).not.toBeInstanceOf(SyntaxError);
@@ -85,7 +85,7 @@ describe('apiFetch', () => {
       }),
     );
 
-    const error = await apiFetch('/accounts/a1', { method: 'DELETE' }).catch((e) => e);
+    const error = await apiFetch<never>('/accounts/a1', { method: 'DELETE' }).catch((e) => e);
 
     expect(error).toBeInstanceOf(ApiError);
     expect(error.status).toBe(409);

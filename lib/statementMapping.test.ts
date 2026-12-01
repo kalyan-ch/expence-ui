@@ -5,13 +5,15 @@ describe('guessMapping', () => {
   it('reads a Chase checking export', () => {
     const headers = ['Details', 'Posting Date', 'Description', 'Amount', 'Type', 'Balance', 'Check or Slip #'];
     const m = guessMapping(headers, [['DEBIT', '10/28/2026', 'TRADER JOES', '-54.20', 'DEBIT_CARD', '2915.91', '']], 'CHECKING');
-    expect(m).toMatchObject({ dateColumn: 'Posting Date', descriptionColumn: 'Description', mode: 'amount', amountColumn: 'Amount', dateFormat: 'M/d/yyyy', invertAmounts: false });
+    expect(m).toMatchObject({ dateColumn: 'Posting Date', descriptionColumn: 'Description', mode: 'amount', amountColumn: 'Amount', dateFormat: 'M/d/yyyy', invertAmounts: false, categoryColumn: '' });
+    expect(toImportInput(new File([''], 's.csv'), 'a1', m)).not.toHaveProperty('categoryColumn');
   });
 
   it('prefers the transaction date and keeps negative card purchases as they are (Chase card)', () => {
     const headers = ['Transaction Date', 'Post Date', 'Description', 'Category', 'Type', 'Amount', 'Memo'];
     const m = guessMapping(headers, [['11/01/2026', '11/02/2026', 'NETFLIX', 'Bills', 'Sale', '-15.49', ''], ['11/03/2026', '11/03/2026', 'PAYMENT', '', 'Payment', '255.29', '']], 'CREDIT_CARD');
-    expect(m).toMatchObject({ dateColumn: 'Transaction Date', descriptionColumn: 'Description', invertAmounts: false });
+    expect(m).toMatchObject({ dateColumn: 'Transaction Date', descriptionColumn: 'Description', invertAmounts: false, categoryColumn: 'Category' });
+    expect(toImportInput(new File([''], 's.csv'), 'a3', m)).toMatchObject({ categoryColumn: 'Category' });
   });
 
   it('flips a card statement that shows purchases as positive (Amex)', () => {
@@ -49,7 +51,7 @@ describe('statement helpers', () => {
 
   it('sends only the amount fields for the chosen mode', () => {
     const file = new File([''], 's.csv');
-    const base = { dateColumn: 'Date', descriptionColumn: 'Description', amountColumn: 'Amount', debitColumn: 'Debit', creditColumn: 'Credit', dateFormat: 'M/d/yyyy', invertAmounts: true };
+    const base = { categoryColumn: '', dateColumn: 'Date', descriptionColumn: 'Description', amountColumn: 'Amount', debitColumn: 'Debit', creditColumn: 'Credit', dateFormat: 'M/d/yyyy', invertAmounts: true };
     expect(toImportInput(file, 'a1', { ...base, mode: 'amount' })).not.toHaveProperty('debitColumn');
     expect(toImportInput(file, 'a1', { ...base, mode: 'debitCredit' })).not.toHaveProperty('invertAmounts');
   });

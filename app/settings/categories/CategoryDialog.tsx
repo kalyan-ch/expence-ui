@@ -1,11 +1,11 @@
 'use client';
 
 import { useState } from 'react';
-import { FormField } from '../../components/FormField';
-import { ErrorBanner } from '../../components/ErrorBanner';
-import { Modal } from '../../components/Modal';
-import { ApiError } from '../../lib/api/client';
-import type { Category, CategoryKind } from '../../lib/types';
+import { FormField } from '../../../components/FormField';
+import { ErrorBanner } from '../../../components/ErrorBanner';
+import { Modal } from '../../../components/Modal';
+import { ApiError } from '../../../lib/api/client';
+import type { Category, CategoryKind } from '../../../lib/types';
 
 const KINDS: CategoryKind[] = ['EXPENSE', 'INCOME'];
 

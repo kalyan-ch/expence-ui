@@ -1,33 +1,36 @@
 'use client';
 
+import Link from 'next/link';
+
 import { useState } from 'react';
-import { BillDialog, type BillValues } from '../../components/BillDialog';
-import { ConfirmDialog } from '../../components/ConfirmDialog';
-import { EmptyState } from '../../components/EmptyState';
-import { ErrorBanner } from '../../components/ErrorBanner';
-import { MoneyText } from '../../components/MoneyText';
-import { PageHeader } from '../../components/PageHeader';
-import { ApiError } from '../../lib/api/client';
-import type { RecurringItemInput } from '../../lib/api/recurringItems';
-import { formatSchedule, KIND_LABEL } from '../../lib/format';
-import { usePaymentAccounts } from '../../lib/hooks/useAccounts';
+import { BillDialog, type BillValues } from '../../../components/BillDialog';
+import { ConfirmDialog } from '../../../components/ConfirmDialog';
+import { EmptyState } from '../../../components/EmptyState';
+import { ErrorBanner } from '../../../components/ErrorBanner';
+import { MoneyText } from '../../../components/MoneyText';
+import { PageHeader } from '../../../components/PageHeader';
+import { ApiError } from '../../../lib/api/client';
+import type { RecurringItemInput } from '../../../lib/api/recurringItems';
+import { formatSchedule, KIND_LABEL } from '../../../lib/format';
+import { useAccounts, usePaymentAccounts } from '../../../lib/hooks/useAccounts';
 import {
   useCreateRecurringItem,
   useDeleteRecurringItem,
   useRecurringItems,
   useUpdateRecurringItem,
-} from '../../lib/hooks/useRecurringItems';
-import type { RecurringItem } from '../../lib/types';
+} from '../../../lib/hooks/useRecurringItems';
+import type { RecurringItem } from '../../../lib/types';
 
 function toInput(r: RecurringItem, change: Partial<RecurringItemInput> = {}): RecurringItemInput {
-  const { name, kind, accountId, defaultAmount, billingDay, sortOrder, active, frequency, secondDay, anchorDate, inExpenditure } = r;
-  return { name, kind, accountId, defaultAmount, billingDay, sortOrder, active, frequency, secondDay, anchorDate, inExpenditure, ...change };
+  const { name, kind, accountId, defaultAmount, billingDay, sortOrder, active, frequency, secondDay, anchorDate, inExpenditure, cardAccountId } = r;
+  return { name, kind, accountId, defaultAmount, billingDay, sortOrder, active, frequency, secondDay, anchorDate, inExpenditure, cardAccountId, ...change };
 }
 
 /** The template every new month copies. Changes here never touch months already started. */
 export default function RecurringItemsPage() {
   const { data: items, isPending, error } = useRecurringItems();
   const accounts = usePaymentAccounts();
+  const allAccounts = useAccounts();
   const create = useCreateRecurringItem();
   const update = useUpdateRecurringItem();
   const remove = useDeleteRecurringItem();
@@ -81,14 +84,15 @@ export default function RecurringItemsPage() {
     <section>
       <PageHeader
         title="Recurring bills"
-        back={{ href: '/bills', label: 'Bills' }}
         action={
-          <button
-            onClick={() => setDialog({})}
-            className="rounded bg-black px-3 py-2 text-sm text-white dark:bg-white dark:text-black"
-          >
-            New bill
-          </button>
+          <div className="flex items-center gap-4 text-sm">
+            <Link href="/bills/setup" className="opacity-70 hover:underline">
+              Setup guide
+            </Link>
+            <button onClick={() => setDialog({})} className="rounded bg-black px-3 py-2 text-white dark:bg-white dark:text-black">
+              New bill
+            </button>
+          </div>
         }
       />
       <p className="mb-4 text-sm opacity-70">
@@ -137,7 +141,10 @@ export default function RecurringItemsPage() {
                       ↓
                     </button>
                   </td>
-                  <td className="py-2">{r.name}</td>
+                  <td className="py-2">
+                    {r.name}
+                    {r.cardAccountName && <span className="block text-xs opacity-60">pays {r.cardAccountName}</span>}
+                  </td>
                   <td className="py-2">{KIND_LABEL[r.kind]}</td>
                   <td className="py-2">{r.accountName}</td>
                   <td className="py-2 text-right">{r.defaultAmount == null ? '—' : <MoneyText value={r.defaultAmount} />}</td>
@@ -193,6 +200,7 @@ export default function RecurringItemsPage() {
           accounts={accounts.data ?? []}
           amountField="defaultAmount"
           schedule
+          cards={(allAccounts.data ?? []).filter((a) => a.type === 'CREDIT_CARD')}
           onClose={() => setDialog(null)}
           onSubmit={submit}
         />
