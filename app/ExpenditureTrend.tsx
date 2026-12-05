@@ -31,16 +31,16 @@ export function ExpenditureTrend({ thisMonth }: { thisMonth: string }) {
     <section aria-labelledby="trend-heading" className="space-y-4">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <div>
-          <h2 id="trend-heading" className="text-lg font-semibold">
+          <h2 id="trend-heading" className="text-base font-semibold">
             Expenditure by month
           </h2>
-          <p className="text-sm opacity-70">Bills and card payments, not savings.</p>
+          <p className="text-[13px] text-muted">Bills and card payments, not savings.</p>
         </div>
         {data.length > 0 && (
           <button
             onClick={() => setShowTable(!showTable)}
             aria-expanded={showTable}
-            className="rounded-full border border-black/15 px-3 py-1 text-sm dark:border-white/20"
+            className="rounded-full border border-line px-3 py-1 text-[13px] text-muted hover:text-fg"
           >
             {showTable ? 'Hide table' : 'Show table'}
           </button>
@@ -50,12 +50,12 @@ export function ExpenditureTrend({ thisMonth }: { thisMonth: string }) {
       {error && <ErrorBanner error={error} />}
 
       {isPending ? (
-        <p className="text-sm opacity-70">Loading…</p>
+        <p className="text-sm text-muted">Loading…</p>
       ) : !last ? (
         <EmptyState message="No months planned yet." />
       ) : (
         <>
-          <dl className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+          <dl className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             {[
               {
                 label: `${formatMonthTick(last.month)} expenditure`,
@@ -67,12 +67,12 @@ export function ExpenditureTrend({ thisMonth }: { thisMonth: string }) {
               { label: `${year.length}-month average`, value: avg, note: `${formatMonthTick(year[0].month)} – ${formatMonthTick(last.month)}` },
               { label: 'Highest month', value: peak.expenditure, note: formatMonthTick(peak.month) },
             ].map((t) => (
-              <div key={t.label} role="group" aria-label={t.label} className="rounded-lg border border-black/10 p-4 dark:border-white/15">
-                <dt className="text-sm opacity-70">{t.label}</dt>
-                <dd className="mt-1 text-xl font-semibold">
+              <div key={t.label} role="group" aria-label={t.label} className="rounded-xl bg-bg/60 px-4 py-3">
+                <dt className="text-xs text-muted">{t.label}</dt>
+                <dd className="mt-0.5 text-lg font-semibold">
                   <MoneyText value={t.value} />
                 </dd>
-                <dd className="text-xs opacity-60">{t.note}</dd>
+                <dd className="text-xs text-muted">{t.note}</dd>
               </div>
             ))}
           </dl>
@@ -82,7 +82,7 @@ export function ExpenditureTrend({ thisMonth }: { thisMonth: string }) {
           {showTable && (
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
-                <thead className="border-b border-black/10 text-left dark:border-white/15">
+                <thead className="border-b border-line text-left text-xs text-muted">
                   <tr>
                     <th className="py-2">Month</th>
                     <th className="py-2 text-right">Expenditure</th>
@@ -94,7 +94,7 @@ export function ExpenditureTrend({ thisMonth }: { thisMonth: string }) {
                     .map((d, i) => ({ ...d, delta: i ? d.expenditure - data[i - 1].expenditure : null }))
                     .reverse()
                     .map((d) => (
-                      <tr key={d.month} className="border-b border-black/5 dark:border-white/10">
+                      <tr key={d.month} className="border-b border-line">
                         <td className="py-2">{formatMonthTick(d.month)}</td>
                         <td className="py-2 text-right">
                           <MoneyText value={d.expenditure} />

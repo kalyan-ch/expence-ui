@@ -11,10 +11,10 @@ import { useImportCheck, useImportCsv, usePreviewCsv } from '../../../lib/hooks/
 import { DATE_FORMATS, guessMapping, isComplete, toImportInput, type Mapping } from '../../../lib/statementMapping';
 import type { Account, ImportPreview, ImportResult } from '../../../lib/types';
 
-const inputClass = 'w-full rounded border border-black/20 bg-transparent px-2 py-1.5 dark:border-white/20';
-const primaryClass = 'rounded bg-black px-3 py-2 text-sm text-white disabled:opacity-50 dark:bg-white dark:text-black';
+const inputClass = 'w-full rounded border border-line bg-transparent px-2 py-1.5';
+const primaryClass = 'rounded bg-accent px-3 py-2 text-sm text-accent-ink disabled:opacity-50';
 const secondaryClass =
-  'rounded border border-black/20 px-3 py-2 text-sm hover:bg-black/5 dark:border-white/25 dark:hover:bg-white/10';
+  'rounded border border-line px-3 py-2 text-sm hover:bg-raised';
 const MAX_ERRORS = 10;
 
 /** Bank and credit card statements: pick the file, check the columns against a dry run, then import. */
@@ -87,7 +87,7 @@ export default function ImportPage() {
               accept=".csv,text/csv"
               disabled={!account}
               onChange={(e) => pick(e.target.files?.[0] ?? null)}
-              className="w-full text-sm file:mr-3 file:rounded file:border-0 file:bg-black/10 file:px-3 file:py-1.5 dark:file:bg-white/15"
+              className="w-full text-sm file:mr-3 file:rounded file:border-0 file:bg-raised file:px-3 file:py-1.5"
             />
           </Labelled>
         </div>
@@ -175,7 +175,7 @@ function NewCardAccount({ onCreated }: { onCreated: (a: Account) => void }) {
 
 function Card({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <div className="space-y-3 rounded-lg border border-black/10 p-4 text-sm dark:border-white/15">
+    <div className="space-y-3 rounded-lg border border-line p-4 text-sm">
       <h2 className="font-semibold">{title}</h2>
       {children}
     </div>
@@ -270,7 +270,7 @@ function Columns({ preview, mapping, onChange }: { preview: ImportPreview; mappi
         <summary className="cursor-pointer opacity-70">First rows of the file</summary>
         <div className="mt-2 overflow-x-auto">
           <table className="w-full text-xs">
-            <thead className="border-b border-black/10 text-left dark:border-white/15">
+            <thead className="border-b border-line text-left">
               <tr>
                 {headers.map((h) => (
                   <th key={h} className="py-1 pr-3 font-medium">
@@ -281,7 +281,7 @@ function Columns({ preview, mapping, onChange }: { preview: ImportPreview; mappi
             </thead>
             <tbody>
               {preview.sampleRows.map((row, i) => (
-                <tr key={i} className="border-b border-black/5 dark:border-white/10">
+                <tr key={i} className="border-b border-line">
                   {headers.map((h, j) => (
                     <td key={h} className="py-1 pr-3 whitespace-nowrap">
                       {row[j]}
@@ -317,7 +317,7 @@ function Check({ result }: { result: ImportResult }) {
         <>
           <p className="opacity-70">Check the dates and signs: money out should be red.</p>
           <table className="w-full">
-            <thead className="border-b border-black/10 text-left text-xs uppercase tracking-wide opacity-60 dark:border-white/15">
+            <thead className="border-b border-line text-left text-xs uppercase tracking-wide opacity-60">
               <tr>
                 <th className="py-1">Date</th>
                 <th className="py-1">Description</th>
@@ -327,7 +327,7 @@ function Check({ result }: { result: ImportResult }) {
             </thead>
             <tbody>
               {result.sample.map((r, i) => (
-                <tr key={i} className="border-b border-black/5 dark:border-white/10">
+                <tr key={i} className="border-b border-line">
                   <td className="py-1 whitespace-nowrap">{formatDate(r.date)}</td>
                   <td className="py-1">{r.description}</td>
                   <td className="py-1 opacity-70">{r.category ?? '—'}</td>

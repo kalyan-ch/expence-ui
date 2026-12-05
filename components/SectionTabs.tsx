@@ -18,7 +18,7 @@ export function SectionTabs({ label, tabs }: { label: string; tabs: SectionTab[]
   const path = usePathname();
   const params = useSearchParams();
   return (
-    <nav aria-label={label} className="mb-6 flex gap-1 overflow-x-auto border-b border-black/10 text-sm dark:border-white/15">
+    <nav aria-label={label} className="mb-7 flex gap-6 overflow-x-auto border-b border-line text-[13px] font-medium">
       {tabs.map((t) => {
         const here = path === t.href || (t.match ?? []).some((m) => path.startsWith(m));
         return (
@@ -26,10 +26,10 @@ export function SectionTabs({ label, tabs }: { label: string; tabs: SectionTab[]
             key={t.href}
             href={withMonth(t.href, params)}
             aria-current={here ? 'page' : undefined}
-            className={`-mb-px whitespace-nowrap border-b-2 px-3 py-2 ${here ? 'border-current font-medium' : 'border-transparent opacity-70 hover:opacity-100'}`}
+            className={`-mb-px flex items-center gap-1.5 whitespace-nowrap border-b-2 py-3 ${here ? 'border-fg text-fg' : 'border-transparent text-muted hover:text-fg'}`}
           >
             {t.label}
-            {t.count ? <span className="ml-1.5 rounded-full bg-amber-100 px-1.5 text-xs text-amber-900 dark:bg-amber-500/20 dark:text-amber-200">{t.count}</span> : null}
+            {t.count ? <span className="rounded-full bg-warn/15 px-[7px] py-px text-[11px] font-semibold text-warn">{t.count}</span> : null}
           </Link>
         );
       })}

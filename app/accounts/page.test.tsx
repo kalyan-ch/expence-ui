@@ -23,15 +23,17 @@ function renderPage() {
 }
 
 describe('AccountsPage', () => {
-  it('groups bank accounts and cards, each name linking to its page', async () => {
+  it('totals the accounts and groups bank accounts and cards, each name linking to its page', async () => {
     renderPage();
 
-    const row = await screen.findByRole('row', { name: /^Checking/ });
-    expect(within(row).getByText('checking')).toBeInTheDocument();
-    expect(within(row).getByText('$100.00')).toBeInTheDocument();
-    expect(within(row).getByText('$58.00')).toBeInTheDocument();
-    expect(within(row).getByRole('link', { name: 'Checking' })).toHaveAttribute('href', '/accounts/a1');
-    expect(screen.getAllByRole('rowheader').map((h) => h.textContent)).toEqual(['Bank accounts', 'Credit cards']);
+    const checking = await screen.findByRole('article', { name: 'Checking' });
+    expect(within(checking).getByText('$58.00')).toBeInTheDocument();
+    expect(within(checking).getByText('$100.00')).toBeInTheDocument();
+    expect(within(checking).getByRole('link', { name: 'Checking' })).toHaveAttribute('href', '/accounts/a1');
+    expect(await within(checking).findByText('Pays 1 bill')).toBeInTheDocument();
+    expect(within(screen.getByRole('article', { name: 'Visa' })).getByText('No payment set up')).toBeInTheDocument();
+    expect(within(screen.getByRole('group', { name: 'Net worth (tracked)' })).getByText('$58.00')).toBeInTheDocument();
+    expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(['Bank accounts', 'Credit cards']);
   });
 
   it('creating an account posts and the row appears', async () => {
@@ -52,13 +54,13 @@ describe('AccountsPage', () => {
     );
     const user = userEvent.setup();
     renderPage();
-    await screen.findByRole('row', { name: /Checking/ });
+    await screen.findByRole('article', { name: 'Checking' });
 
     await user.click(screen.getByRole('button', { name: 'New account' }));
     await user.type(screen.getByLabelText('Name'), 'Savings');
     await user.click(screen.getByRole('button', { name: 'Save' }));
 
-    expect(await screen.findByRole('row', { name: /Savings/ })).toBeInTheDocument();
+    expect(await screen.findByRole('article', { name: 'Savings' })).toBeInTheDocument();
   });
 
   it('a new account can be marked as a payment account', async () => {
@@ -71,7 +73,7 @@ describe('AccountsPage', () => {
     );
     const user = userEvent.setup();
     renderPage();
-    expect(within(await screen.findByRole('row', { name: /Checking/ })).getByText('Yes')).toBeInTheDocument();
+    await screen.findByRole('article', { name: 'Checking' });
 
     await user.click(screen.getByRole('button', { name: 'New account' }));
     await user.type(screen.getByLabelText('Name'), 'DCU');
@@ -89,7 +91,7 @@ describe('AccountsPage', () => {
     );
     const user = userEvent.setup();
     renderPage();
-    await screen.findByRole('row', { name: /Checking/ });
+    await screen.findByRole('article', { name: 'Checking' });
 
     await user.click(screen.getByRole('button', { name: 'New account' }));
     await user.click(screen.getByRole('button', { name: 'Save' }));
@@ -109,7 +111,7 @@ describe('AccountsPage', () => {
     );
     const user = userEvent.setup();
     renderPage();
-    await screen.findByRole('row', { name: /Checking/ });
+    await screen.findByRole('article', { name: 'Checking' });
 
     await user.click(screen.getByRole('button', { name: 'Delete Checking' }));
     const dialog = screen.getByRole('dialog', { name: 'Delete account' });

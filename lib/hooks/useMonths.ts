@@ -9,8 +9,9 @@ export function useMonths() {
   return useQuery({ queryKey: ['months', 'list'], queryFn: listMonths });
 }
 
-export function useMonth(month: string) {
-  return useQuery({ queryKey: ['months', month], queryFn: () => getMonth(month) });
+/** Fetching a month opens it (copies the recurring bills in), so callers that only peek pass `enabled`. */
+export function useMonth(month: string, enabled = true) {
+  return useQuery({ queryKey: ['months', month], queryFn: () => getMonth(month), enabled });
 }
 
 /** Every month change returns the whole month, so the cache is replaced instead of refetched. */

@@ -1,3 +1,4 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 // The test router from vitest.setup.ts; renamed because it is called outside a component here.
@@ -6,7 +7,11 @@ import { Nav } from './Nav';
 
 function at(url: string) {
   testRouter().push(url);
-  render(<Nav />);
+  render(
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+      <Nav />
+    </QueryClientProvider>,
+  );
 }
 
 const current = () => screen.queryAllByRole('link').filter((l) => l.getAttribute('aria-current') === 'page').map((l) => l.getAttribute('aria-label') ?? l.textContent);
@@ -21,7 +26,6 @@ describe('Nav', () => {
 
   it.each([
     ['/bills', 'Bills'],
-    ['/bills/recurring', 'Bills'],
     ['/bills/setup', 'Bills'],
     ['/spending/categorize', 'Spending'],
     ['/accounts', 'Accounts'],

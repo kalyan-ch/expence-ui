@@ -7,7 +7,7 @@ import { getNotificationStatus, sendDigestNow, sendTestNotification } from '../.
 import { describeCron } from '../../../lib/format';
 
 const buttonClass =
-  'rounded border border-black/20 px-3 py-2 text-sm hover:bg-black/5 disabled:opacity-50 dark:border-white/25 dark:hover:bg-white/10';
+  'rounded border border-line px-3 py-2 text-sm hover:bg-raised disabled:opacity-50';
 
 /** The Discord bill reminders: whether they're connected, when they go out, and buttons to try them. */
 export default function NotificationsPage() {
@@ -21,9 +21,9 @@ export default function NotificationsPage() {
       <PageHeader title="Notifications" />
       {status.error && <ErrorBanner error={status.error} />}
       {s && (
-        <div className="space-y-4 rounded-lg border border-black/10 p-4 dark:border-white/15">
+        <div className="space-y-4 rounded-lg border border-line p-4">
           <p>
-            <span className={`mr-2 inline-block size-2.5 rounded-full ${s.enabled ? 'bg-emerald-500' : 'bg-black/30 dark:bg-white/30'}`} aria-hidden />
+            <span className={`mr-2 inline-block size-2.5 rounded-full ${s.enabled ? 'bg-emerald-500' : 'bg-muted'}`} aria-hidden />
             <strong>{s.enabled ? 'Discord is connected.' : 'Discord is not set up.'}</strong>
           </p>
           {s.enabled ? (

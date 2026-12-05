@@ -37,7 +37,7 @@ export function InlineAmount({
         }}
         aria-label={`${label}: ${value == null ? 'blank' : formatMoney(value)}. Edit`}
         title="Click to edit"
-        className={`inline-flex items-center gap-1 rounded px-1 tabular-nums underline decoration-dashed decoration-1 underline-offset-4 hover:bg-black/5 hover:decoration-solid dark:hover:bg-white/10 ${value == null ? 'opacity-60' : ''}`}
+        className={`inline-flex items-center gap-1 rounded px-1 tabular-nums underline decoration-dashed decoration-1 underline-offset-4 hover:bg-raised hover:decoration-solid ${value == null ? 'opacity-60' : ''}`}
       >
         {value == null ? 'Add' : formatMoney(value)}
         <svg aria-hidden="true" viewBox="0 0 16 16" className="h-3 w-3 opacity-50" fill="none" stroke="currentColor" strokeWidth="1.5">
@@ -83,7 +83,7 @@ export function InlineAmount({
           if (e.key === 'Escape') setDraft(null);
         }}
         onBlur={() => !error && save(draft)}
-        className="w-28 rounded border border-black/20 px-2 py-1 text-right tabular-nums dark:border-white/20"
+        className="w-28 rounded border border-line px-2 py-1 text-right tabular-nums"
       />
       {error && (
         <span id={errorId} role="alert" className="mt-1 text-xs text-red-700">

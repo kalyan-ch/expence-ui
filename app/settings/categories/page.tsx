@@ -50,7 +50,7 @@ export default function CategoriesPage() {
         action={
           <button
             onClick={() => setDialog({})}
-            className="rounded bg-black px-3 py-2 text-sm text-white dark:bg-white dark:text-black"
+            className="rounded bg-accent px-3 py-2 text-sm text-accent-ink"
           >
             New category
           </button>
@@ -81,12 +81,12 @@ export default function CategoriesPage() {
                     {rows.map((c) => (
                       <li
                         key={c.id}
-                        className="flex items-center justify-between border-b border-black/5 py-2 dark:border-white/10"
+                        className="flex items-center justify-between border-b border-line py-2"
                       >
                         <span>
                           {c.name}
                           {c.isDefault && (
-                            <span className="ml-2 rounded bg-black/5 px-1.5 py-0.5 text-xs opacity-70 dark:bg-white/10">
+                            <span className="ml-2 rounded bg-raised px-1.5 py-0.5 text-xs opacity-70">
                               Default
                             </span>
                           )}

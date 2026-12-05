@@ -5,6 +5,7 @@ import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { handlers, txFixture } from '../../mocks/handlers';
+import { GlobalMonth } from '../../components/MonthSwitcher';
 import SpendingPage from './page';
 import CategorizePage from './categorize/page';
 
@@ -19,7 +20,12 @@ afterAll(() => server.close());
 
 function renderPage(page: React.ReactElement) {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  return render(<QueryClientProvider client={qc}>{page}</QueryClientProvider>);
+  return render(
+    <QueryClientProvider client={qc}>
+      <GlobalMonth />
+      {page}
+    </QueryClientProvider>,
+  );
 }
 
 const SPEND = [
@@ -45,7 +51,7 @@ describe('SpendingPage', () => {
     const user = userEvent.setup();
     renderPage(<SpendingPage />);
 
-    expect(await screen.findByText('$400.00 spent')).toBeInTheDocument();
+    expect(within(await screen.findByRole('group', { name: /^Spent in/ })).getByText('$400.00')).toBeInTheDocument();
     expect(asked[0]).toContain('from=2026-11-01&to=2026-11-30&kind=EXPENSE');
     expect(screen.getByText(/\$100\.00 of this month isn't categorized yet/)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Categorize by merchant' })).toHaveAttribute('href', '/spending/categorize');
@@ -137,7 +143,7 @@ describe('Refunds', () => {
     const pets = within(table).getByRole('button', { name: 'Pets' }).closest('tr')!;
     expect(within(pets).getByText('$40.00 back')).toBeInTheDocument();
     expect(within(table).getByText('100.0%')).toBeInTheDocument();
-    expect(screen.getByText('$260.00 spent')).toBeInTheDocument();
+    expect(within(screen.getByRole('group', { name: /^Spent in/ })).getByText('$260.00')).toBeInTheDocument();
   });
 });
 
@@ -182,7 +188,9 @@ describe('Transactions tab', () => {
     renderPage(<TransactionsPage />);
 
     expect(await screen.findByText('QUIXOTIC CAFE')).toBeInTheDocument();
-    expect(screen.getByText(/1 transaction · \$42\.00 out · \$0\.00 in/)).toBeInTheDocument();
+    expect(within(screen.getByRole('group', { name: 'Transactions' })).getByText('1')).toBeInTheDocument();
+    expect(within(screen.getByRole('group', { name: 'Out' })).getByText('$42.00')).toBeInTheDocument();
+    expect(within(screen.getByRole('group', { name: 'In' })).getByText('$0.00')).toBeInTheDocument();
     await user.type(screen.getByLabelText('Search'), 'cafe');
     await user.selectOptions(screen.getByLabelText('Category'), 'none');
     await user.selectOptions(await screen.findByLabelText('Account'), 'a1');

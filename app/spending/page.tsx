@@ -2,15 +2,14 @@
 
 import Link from 'next/link';
 import { useState } from 'react';
-import { CategoryDonut } from '../../components/charts/CategoryDonut';
 import { IncomeExpenseBars } from '../../components/charts/IncomeExpenseBars';
 import { ErrorBanner } from '../../components/ErrorBanner';
-import { MonthSwitcher } from '../../components/MonthSwitcher';
+import { Stat } from '../../components/Stat';
 import { TransactionTable } from '../../components/TransactionTable';
 import { formatMoney, formatMonth, shiftMonth } from '../../lib/format';
 import { useAccounts } from '../../lib/hooks/useAccounts';
 import { useMonthParam } from '../../lib/hooks/useMonthParam';
-import { useByCategory, useMonthly } from '../../lib/hooks/useReports';
+import { useByCategory, useMonthly, useSummary } from '../../lib/hooks/useReports';
 import { useToday } from '../../lib/hooks/useToday';
 import { useTransactions } from '../../lib/hooks/useTransactions';
 import type { CategoryTotal } from '../../lib/types';
@@ -27,8 +26,11 @@ export default function SpendingPage() {
 }
 
 function Spending({ today }: { today: string }) {
-  const [month, setMonth] = useMonthParam(today);
-  const [selected, setSelected] = useState<string | null>(null);
+  const [month] = useMonthParam(today);
+  // A pick belongs to its month, so switching months clears it.
+  const [pick, setPick] = useState<{ month: string; key: string } | null>(null);
+  const selected = pick?.month === month ? pick.key : null;
+  const setSelected = (key: string | null) => setPick(key ? { month, key } : null);
   const from = `${month}-01`;
   const end = lastDay(month);
   const spend = useByCategory(from, end, 'EXPENSE');
@@ -37,33 +39,45 @@ function Spending({ today }: { today: string }) {
   // Net of refunds; a category with more refunded than spent shows as money back.
   const total = data.reduce((s, d) => s + d.total, 0);
   const uncategorized = data.find((d) => d.categoryId == null);
-
-  function go(m: string) {
-    setMonth(m);
-    setSelected(null);
-  }
+  const before = useSummary(shiftMonth(month, -1));
+  const prev = before.data?.expenses;
+  const change = prev ? total - prev : null;
 
   return (
     <section className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <MonthSwitcher month={month} onChange={go} />
-        {data.length > 0 && <span className="text-sm opacity-70">{formatMoney(total)} spent</span>}
-      </div>
+      <h1 className="text-[28px] font-bold tracking-tight">{formatMonth(month)}</h1>
 
       {spend.error && <ErrorBanner error={spend.error} />}
-      {uncategorized && (
-        <p className="rounded bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:bg-amber-500/15 dark:text-amber-200">
-          {formatMoney(uncategorized.total)} of this month isn&apos;t categorized yet.{' '}
-          <Link href="/spending/categorize" className="font-medium underline">
-            Categorize by merchant
-          </Link>
-        </p>
+      {data.length > 0 && (
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(260px,1fr))] gap-3">
+          <Stat
+            label={`Spent in ${formatMonth(month).split(' ')[0]}`}
+            note={
+              change == null ? undefined : (
+                <span className={change > 0 ? 'text-warn' : 'text-good'}>
+                  {formatMoney(Math.abs(change))} ({Math.abs((change / prev!) * 100).toFixed(1)}%) {change > 0 ? 'more' : 'less'} than{' '}
+                  {formatMonth(shiftMonth(month, -1)).split(' ')[0]}
+                </span>
+              )
+            }
+          >
+            {formatMoney(total)}
+          </Stat>
+          {uncategorized && (
+            <div className="flex flex-col justify-center gap-2 rounded-2xl border border-warn/40 bg-warn/10 px-6 py-5 text-sm">
+              <span>{formatMoney(uncategorized.total)} of this month isn&apos;t categorized yet.</span>
+              <Link href="/spending/categorize" className="font-medium text-accent hover:underline">
+                Categorize by merchant
+              </Link>
+            </div>
+          )}
+        </div>
       )}
 
       {spend.isPending ? (
-        <p className="text-sm opacity-70">Loading…</p>
+        <p className="text-sm text-muted">Loading…</p>
       ) : !data.length ? (
-        <p className="rounded-lg border border-dashed border-black/20 p-6 text-center text-sm opacity-80 dark:border-white/20">
+        <p className="rounded-2xl border border-dashed border-line p-6 text-center text-sm text-muted">
           No spending in {formatMonth(month)}.{' '}
           <Link href="/spending/import" className="underline">
             Import a bank or card statement
@@ -71,18 +85,32 @@ function Spending({ today }: { today: string }) {
           to see where it went.
         </p>
       ) : (
-        <>
-          <CategoryDonut title={`Spending by category, ${formatMonth(month)}`} data={data} />
-          <Breakdown data={data} selected={selected} onSelect={setSelected} />
-        </>
+        <div className="flex flex-wrap items-start gap-5">
+          <section aria-labelledby="cat-h" className="flex-[1_1_340px] space-y-3 rounded-2xl border border-line bg-surface p-5">
+            <div>
+              <h2 id="cat-h" className="text-base font-semibold">
+                By category
+              </h2>
+              <p className="text-[13px] text-muted">Pick one to see its purchases</p>
+            </div>
+            <Breakdown data={data} selected={selected} onSelect={setSelected} />
+          </section>
+          <div className="min-w-0 flex-[2_1_480px]">
+            {selected ? (
+              <Purchases from={from} to={end} category={selected} name={data.find((d) => key(d) === selected)?.categoryName ?? ''} />
+            ) : (
+              <p className="rounded-2xl border border-dashed border-line p-6 text-center text-sm text-muted">
+                Pick a category to list its purchases.
+              </p>
+            )}
+          </div>
+        </div>
       )}
 
-      {selected && <Purchases from={from} to={end} category={selected} name={data.find((d) => key(d) === selected)?.categoryName ?? ''} />}
-
       {trend.data?.some((m) => m.income || m.expenses) && (
-        <section aria-labelledby="trend-heading" className="space-y-3">
-          <h2 id="trend-heading" className="text-lg font-semibold">
-            Last {TREND_MONTHS} months
+        <section aria-labelledby="trend-heading" className="space-y-3 rounded-2xl border border-line bg-surface p-6">
+          <h2 id="trend-heading" className="text-base font-semibold">
+            Income and spending · last {TREND_MONTHS} months
           </h2>
           <IncomeExpenseBars title={`Income and spending, last ${TREND_MONTHS} months`} data={trend.data} />
         </section>
@@ -99,40 +127,44 @@ function lastDay(month: string) {
 const key = (d: CategoryTotal) => d.categoryId ?? UNCATEGORIZED;
 
 /** Every category, not just the pie's six slices; picking one lists its purchases below. */
-function Breakdown({
-  data,
-  selected,
-  onSelect,
-}: {
-  data: CategoryTotal[];
-  selected: string | null;
-  onSelect: (k: string | null) => void;
-}) {
+function Breakdown({ data, selected, onSelect }: { data: CategoryTotal[]; selected: string | null; onSelect: (k: string | null) => void }) {
   // Shares are of what the pie shows: categories with spending left after refunds.
   const spent = data.reduce((s, d) => s + Math.max(d.total, 0), 0);
+  const max = Math.max(...data.map((d) => d.total), 1);
   return (
     <table aria-label="All categories" className="w-full text-sm">
-      <thead className="border-b border-black/10 text-left text-xs uppercase tracking-wide opacity-60 dark:border-white/15">
+      <thead className="sr-only">
         <tr>
-          <th className="py-2">Category</th>
-          <th className="py-2 text-right">Spent</th>
-          <th className="py-2 text-right">Share</th>
+          <th>Category</th>
+          <th>Spent</th>
+          <th>Share</th>
         </tr>
       </thead>
       <tbody>
         {data.map((d) => {
           const here = selected === key(d);
+          const none = d.categoryId == null;
           return (
-            <tr key={key(d)} className={`border-b border-black/5 dark:border-white/10 ${here ? 'bg-black/5 dark:bg-white/10' : ''}`}>
-              <td className="py-1">
-                <button onClick={() => onSelect(here ? null : key(d))} aria-pressed={here} className="py-1 text-left hover:underline">
+            <tr key={key(d)} className={here ? 'bg-raised' : ''}>
+              <td className="py-1.5 pl-2">
+                <button
+                  onClick={() => onSelect(here ? null : key(d))}
+                  aria-pressed={here}
+                  className={`w-full py-1 text-left hover:text-accent ${here ? 'font-semibold' : ''}`}
+                >
                   {d.categoryName}
                 </button>
+                <div className="h-1.5 overflow-hidden rounded-full bg-raised" aria-hidden="true">
+                  <div
+                    className={`h-full rounded-full ${here ? 'bg-accent' : none ? 'bg-warn' : 'bg-accent/50'}`}
+                    style={{
+                      width: `${Math.max(0, Math.round((d.total / max) * 100))}%`,
+                    }}
+                  />
+                </div>
               </td>
-              <td className="py-1 text-right tabular-nums">
-                {d.total < 0 ? `${formatMoney(-d.total)} back` : formatMoney(d.total)}
-              </td>
-              <td className="py-1 text-right tabular-nums opacity-70">{d.total > 0 ? `${((d.total / spent) * 100).toFixed(1)}%` : '—'}</td>
+              <td className="py-1.5 pl-3 text-right align-top font-medium">{d.total < 0 ? `${formatMoney(-d.total)} back` : formatMoney(d.total)}</td>
+              <td className="py-1.5 pr-2 pl-3 text-right align-top text-muted">{d.total > 0 ? `${((d.total / spent) * 100).toFixed(1)}%` : '—'}</td>
             </tr>
           );
         })}
@@ -147,18 +179,26 @@ function Breakdown({
  */
 function Purchases({ from, to, category, name }: { from: string; to: string; category: string; name: string }) {
   const none = category === UNCATEGORIZED;
-  const list = useTransactions({ from, to, size: 200, ...(none ? { uncategorized: true } : { categoryId: category }) });
+  const list = useTransactions({
+    from,
+    to,
+    size: 200,
+    ...(none ? { uncategorized: true } : { categoryId: category }),
+  });
   const { data: accounts = [] } = useAccounts();
   const cards = new Set(accounts.filter((a) => a.type === 'CREDIT_CARD').map((a) => a.id));
   const rows = (list.data?.content ?? []).filter((t) => t.type === 'EXPENSE' || !none || cards.has(t.accountId));
 
   return (
-    <div className="space-y-2">
-      <h3 className="font-semibold">
-        {name} · {rows.length} {rows.length === 1 ? 'transaction' : 'transactions'}
+    <section aria-label={`${name} purchases`} className="space-y-3 rounded-2xl border border-line bg-surface p-5">
+      <h3 className="text-base font-semibold">
+        {name}{' '}
+        <span className="font-normal text-muted">
+          · {rows.length} {rows.length === 1 ? 'transaction' : 'transactions'}
+        </span>
       </h3>
       {list.error && <ErrorBanner error={list.error} />}
-      <TransactionTable label={`${name} purchases`} rows={rows} />
-    </div>
+      <TransactionTable label={`${name} transactions`} rows={rows} />
+    </section>
   );
 }

@@ -18,12 +18,12 @@ import type { ItemFrequency, ItemKind } from '../../../lib/types';
 const STEPS = ['Accounts', 'Bills', 'Paychecks', 'Starting balances'];
 const BILL_KINDS = KIND_ORDER.filter((k) => k !== 'INCOME');
 const FREQUENCIES = Object.keys(FREQUENCY_LABEL) as ItemFrequency[];
-const inputClass = 'rounded border border-black/20 bg-transparent px-2 py-1 dark:border-white/20';
-const primaryClass = 'rounded bg-black px-3 py-2 text-sm text-white disabled:opacity-50 dark:bg-white dark:text-black';
+const inputClass = 'rounded border border-line bg-transparent px-2 py-1';
+const primaryClass = 'rounded bg-accent px-3 py-2 text-sm text-accent-ink disabled:opacity-50';
 const secondaryClass =
-  'rounded border border-black/20 px-3 py-2 text-sm hover:bg-black/5 dark:border-white/25 dark:hover:bg-white/10';
+  'rounded border border-line px-3 py-2 text-sm hover:bg-raised';
 const addClass =
-  'rounded bg-black/10 px-3 py-1.5 text-sm font-medium hover:bg-black/15 disabled:opacity-40 dark:bg-white/15 dark:hover:bg-white/25';
+  'rounded bg-raised px-3 py-1.5 text-sm font-medium hover:bg-raised disabled:opacity-40';
 const noSpinClass = '[appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none';
 const dayClass = `${inputClass} ${noSpinClass} w-full text-right`;
 /** Each grid is shared by its card's header, rows and add row, so the add row's inputs sit under their headings. */
@@ -66,7 +66,7 @@ export default function BillSetupPage() {
           <li
             key={s}
             aria-current={i === step ? 'step' : undefined}
-            className={`rounded px-3 py-1 ${i === step ? 'bg-black/10 font-medium dark:bg-white/15' : 'opacity-60'}`}
+            className={`rounded px-3 py-1 ${i === step ? 'bg-raised font-medium' : 'opacity-60'}`}
           >
             {i + 1}. {s}
           </li>
@@ -112,12 +112,12 @@ function SetupCard({
   form: React.ReactNode;
 }) {
   return (
-    <div className="overflow-hidden rounded-lg border border-black/10 text-sm dark:border-white/15">
+    <div className="overflow-hidden rounded-lg border border-line text-sm">
       <div className="flex items-baseline justify-between px-4 pt-3">
         <h2 className="font-semibold">{title}</h2>
         <span className="text-xs opacity-60">{summary}</span>
       </div>
-      <div className={`${grid} hidden border-b border-black/10 px-4 py-2 text-xs uppercase tracking-wide opacity-60 sm:grid dark:border-white/15`}>
+      <div className={`${grid} hidden border-b border-line px-4 py-2 text-xs uppercase tracking-wide opacity-60 sm:grid`}>
         {headings.map((h) => (
           <span key={h} className={h.startsWith('>') ? 'text-right' : ''}>
             {h.replace('>', '')}
@@ -133,8 +133,8 @@ function SetupCard({
   );
 }
 
-const rowClass = 'border-b border-black/5 px-4 py-2.5 dark:border-white/10';
-const formClass = 'bg-black/[0.03] px-4 py-3 dark:bg-white/[0.04]';
+const rowClass = 'border-b border-line px-4 py-2.5';
+const formClass = 'bg-raised px-4 py-3';
 
 function AmountInput({ value, onChange }: { value: string; onChange: (v: string) => void }) {
   return (
@@ -314,9 +314,9 @@ function BillsStep({ onBack, onNext }: { onBack: () => void; onNext: () => void 
         }
       />
       <p className="text-xs opacity-60">
-        You can edit, reorder or retire these later on{' '}
-        <Link href="/bills/recurring" className="underline">
-          Recurring bills
+        You can edit or retire these later on each account&apos;s page in{' '}
+        <Link href="/accounts" className="underline">
+          Accounts
         </Link>
         .
       </p>

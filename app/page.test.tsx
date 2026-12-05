@@ -56,10 +56,10 @@ describe('HomePage', () => {
   it("forecasts each account's month end and flags a missing starting balance", async () => {
     renderPage();
 
-    expect(await screen.findByText('Left at month end')).toBeInTheDocument();
-    expect(screen.getByText('$2,890.81')).toBeInTheDocument();
-    expect(screen.getByText('no starting balance yet')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: "→ Enter DCU's starting balance for Oct 2026" })).toHaveAttribute('href', '/bills');
+    const left = await screen.findByRole('region', { name: 'Left at month end' });
+    expect(within(left).getByText('$2,890.81')).toBeInTheDocument();
+    expect(within(left).getByText('no starting balance yet')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: "Enter DCU's starting balance for Oct 2026" })).toHaveAttribute('href', '/bills');
   });
 
   it('turns loose ends into a to-do list', async () => {
@@ -76,12 +76,12 @@ describe('HomePage', () => {
     );
     renderPage();
 
-    expect(await screen.findByRole('link', { name: '→ Categorize 2 merchants' })).toHaveAttribute('href', '/spending/categorize');
-    expect(await screen.findByRole('link', { name: "→ Import Visa's statement (latest transaction Aug 1)" })).toHaveAttribute('href', '/spending/import');
-    expect(screen.getByRole('link', { name: "→ Import Amex's statement (nothing imported yet)" })).toBeInTheDocument();
+    expect(await screen.findByRole('link', { name: 'Categorize 2 merchants' })).toHaveAttribute('href', '/spending/categorize');
+    expect(await screen.findByRole('link', { name: "Import Visa's statement (latest transaction Aug 1)" })).toHaveAttribute('href', '/spending/import');
+    expect(screen.getByRole('link', { name: "Import Amex's statement (nothing imported yet)" })).toBeInTheDocument();
     // Checking had a transaction yesterday, so it isn't asked for.
     expect(screen.queryByRole('link', { name: /Import Checking/ })).not.toBeInTheDocument();
-    expect(await screen.findByRole('link', { name: '→ Set up Discord bill reminders' })).toHaveAttribute('href', '/settings/notifications');
+    expect(await screen.findByRole('link', { name: 'Set up Discord bill reminders' })).toHaveAttribute('href', '/settings/notifications');
   });
 
   it("compares the month's spending with last month and names the top categories", async () => {
@@ -93,7 +93,7 @@ describe('HomePage', () => {
     );
     renderPage();
 
-    expect(await screen.findByText('$150.00')).toBeInTheDocument();
+    expect(await within(screen.getByRole('group', { name: 'Spent in Oct' })).findByText('$150.00')).toBeInTheDocument();
     expect(await screen.findByText('50% more than Sep 2026')).toBeInTheDocument();
     expect(screen.getByText('Groceries')).toBeInTheDocument();
   });

@@ -9,8 +9,8 @@ import { useCategories } from '../../../lib/hooks/useCategories';
 import { useApplyRules, useMerchants, useSaveRule } from '../../../lib/hooks/useCategoryRules';
 import type { Category, Merchant } from '../../../lib/types';
 
-const inputClass = 'rounded border border-black/20 bg-transparent px-2 py-1 dark:border-white/20';
-const primaryClass = 'rounded bg-black px-3 py-1.5 text-sm text-white disabled:opacity-40 dark:bg-white dark:text-black';
+const inputClass = 'rounded border border-line bg-transparent px-2 py-1';
+const primaryClass = 'rounded bg-accent px-3 py-1.5 text-sm text-accent-ink disabled:opacity-40';
 
 /** Uncategorised purchases by merchant: one choice files every purchase from it, now and in future imports. */
 export default function CategorizePage() {
@@ -60,7 +60,7 @@ export default function CategorizePage() {
       ) : !merchants.data?.length ? (
         <EmptyState message="Everything is categorized." />
       ) : (
-        <ul aria-label="Merchants to categorize" className="divide-y divide-black/5 rounded-lg border border-black/10 text-sm dark:divide-white/10 dark:border-white/15">
+        <ul aria-label="Merchants to categorize" className="divide-y divide-line rounded-lg border border-line text-sm">
           {merchants.data.map((m) => (
             <MerchantRow
               key={`${m.key}|${m.type}`}

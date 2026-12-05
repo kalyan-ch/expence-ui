@@ -1,4 +1,4 @@
-import type { ItemFrequency, ItemKind, RecurringItem } from './types';
+import type { AccountType, ItemFrequency, ItemKind, RecurringItem } from './types';
 
 const moneyFormatter = new Intl.NumberFormat('en-US', {
   style: 'currency',
@@ -65,6 +65,13 @@ export function shiftMonth(yearMonth: string, n: number): string {
   const [year, month] = yearMonth.split('-').map(Number);
   return isoDate(new Date(year, month - 1 + n, 1)).slice(0, 7);
 }
+
+export const TYPE_LABEL: Record<AccountType, string> = {
+  CHECKING: 'Checking',
+  SAVINGS: 'Savings',
+  CREDIT_CARD: 'Credit card',
+  CASH: 'Cash',
+};
 
 export const KIND_LABEL: Record<ItemKind, string> = {
   EXPENSE: 'Expense',

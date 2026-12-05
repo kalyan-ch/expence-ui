@@ -1,6 +1,7 @@
 import { formatShortDate, isoDate } from './format';
 import type { MonthItemInput } from './api/months';
-import type { MonthItem } from './types';
+import type { RecurringItemInput } from './api/recurringItems';
+import type { MonthItem, RecurringItem } from './types';
 
 /** Rules about a month's bills, shared by the Bills page and Home. */
 
@@ -33,4 +34,9 @@ export function paidChange(b: MonthItem, paid: boolean, today: string): Partial<
 export function toInput(b: MonthItem, change: Partial<MonthItemInput> = {}): MonthItemInput {
   const { name, kind, accountId, amount, billingDay, status, paidOn, inExpenditure, scheduledOn } = b;
   return { name, kind, accountId, amount, billingDay, status, paidOn, inExpenditure, scheduledOn, ...change };
+}
+
+export function recurringInput(r: RecurringItem, change: Partial<RecurringItemInput> = {}): RecurringItemInput {
+  const { name, kind, accountId, defaultAmount, billingDay, sortOrder, active, frequency, secondDay, anchorDate, inExpenditure, cardAccountId } = r;
+  return { name, kind, accountId, defaultAmount, billingDay, sortOrder, active, frequency, secondDay, anchorDate, inExpenditure, cardAccountId, ...change };
 }

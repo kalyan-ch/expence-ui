@@ -28,7 +28,7 @@ export function ConfirmDialog({
         <ErrorBanner error={error} />
       </div>}
       <div className="mt-4 flex justify-end gap-2">
-        <button onClick={onCancel} className="rounded px-3 py-2 text-sm hover:bg-black/5">
+        <button onClick={onCancel} className="rounded px-3 py-2 text-sm hover:bg-raised">
           Cancel
         </button>
         <button

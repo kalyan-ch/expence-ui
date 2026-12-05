@@ -23,7 +23,7 @@ export default function RulesPage() {
       <table aria-label="Rules" className="w-full text-sm">
         <tbody>
           {rules.map((r) => (
-            <tr key={r.id} className="border-b border-black/5 dark:border-white/10">
+            <tr key={r.id} className="border-b border-line">
               <td className="py-1.5">&quot;{r.pattern}&quot;</td>
               <td className="py-1.5">→ {r.categoryName}</td>
               <td className="py-1.5 text-xs opacity-60">{r.categoryKind === 'INCOME' ? 'money in' : 'money out'}</td>

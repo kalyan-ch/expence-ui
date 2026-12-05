@@ -1,8 +1,11 @@
 import type { Metadata } from 'next';
+import { Inter } from 'next/font/google';
 import { Suspense } from 'react';
 import { Nav } from '../components/Nav';
 import './globals.css';
 import { Providers } from './providers';
+
+const inter = Inter({ subsets: ['latin'], variable: '--font-inter' });
 
 export const metadata: Metadata = {
   title: 'Expence',
@@ -11,18 +14,18 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en">
-      <body className="antialiased">
+    <html lang="en" className={inter.variable}>
+      <body className="font-sans antialiased">
         <Providers>
-          <div className="min-h-screen">
-            {/* Pages read the shared ?month= from the URL; Next needs a Suspense boundary around that. */}
-            <Suspense>
-              <header className="border-b border-black/10 dark:border-white/15">
-                <Nav />
-              </header>
-              <main className="mx-auto max-w-5xl px-6 py-8">{children}</main>
-            </Suspense>
-          </div>
+          {/* Pages read the shared ?month= from the URL; Next needs a Suspense boundary around that. */}
+          <Suspense>
+            <div className="min-h-screen md:flex">
+              <Nav />
+              <main className="min-w-0 flex-1">
+                <div className="mx-auto max-w-6xl px-5 py-8 md:px-8 md:py-9">{children}</div>
+              </main>
+            </div>
+          </Suspense>
         </Providers>
       </body>
     </html>

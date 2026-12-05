@@ -1,7 +1,7 @@
 import { cloneElement, type ReactElement } from 'react';
 
 export const fieldInputClass =
-  'w-full rounded border border-black/20 px-3 py-2 dark:border-white/20';
+  'w-full rounded-lg border border-line bg-bg px-3 py-2';
 
 /**
  * Labelled input. `error` is one entry of `ApiError.fieldErrors`; it wires

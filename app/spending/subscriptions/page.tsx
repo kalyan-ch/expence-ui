@@ -23,8 +23,8 @@ import { CYCLE_LABEL, SubscriptionDialog } from './SubscriptionDialog';
 /** Renewals within this many days are listed at the top. */
 const SOON_DAYS = 30;
 const PER: Record<Subscription['cycle'], string> = { WEEKLY: 'week', MONTHLY: 'month', QUARTERLY: '3 months', YEARLY: 'year' };
-const cardClass = 'space-y-3 rounded-lg border border-black/10 p-4 text-sm dark:border-white/15';
-const smallButton = 'rounded border border-black/20 px-2 py-1 text-xs hover:bg-black/5 dark:border-white/25 dark:hover:bg-white/10';
+const cardClass = 'space-y-3 rounded-lg border border-line p-4 text-sm';
+const smallButton = 'rounded border border-line px-2 py-1 text-xs hover:bg-raised';
 
 /** Every subscription in one place: what they cost, what renews soon, and repeating charges not tracked yet. */
 export default function SubscriptionsPage() {
@@ -62,7 +62,7 @@ export default function SubscriptionsPage() {
       <PageHeader
         title="Subscriptions"
         action={
-          <button onClick={() => setDialog({})} className="rounded bg-black px-3 py-2 text-sm text-white dark:bg-white dark:text-black">
+          <button onClick={() => setDialog({})} className="rounded bg-accent px-3 py-2 text-sm text-accent-ink">
             Add subscription
           </button>
         }
@@ -109,7 +109,7 @@ export default function SubscriptionsPage() {
           <summary className="cursor-pointer text-sm font-semibold">Cancelled ({cancelled.length})</summary>
           <ul className="mt-2 space-y-1 text-sm">
             {cancelled.map((s) => (
-              <li key={s.id} className="flex items-center justify-between gap-4 border-b border-black/5 py-1.5 dark:border-white/10">
+              <li key={s.id} className="flex items-center justify-between gap-4 border-b border-line py-1.5">
                 <span>
                   {s.name} <span className="opacity-60">· {formatMoney(s.amount)} / {PER[s.cycle]} · cancelled {s.cancelledOn && formatShortDate(s.cancelledOn)}</span>
                   {s.lastChargedOn && s.cancelledOn && s.lastChargedOn > s.cancelledOn && (
@@ -162,7 +162,7 @@ function fromSuggestion(s: SubscriptionSuggestion): Partial<SubscriptionInput> {
 
 function Fact({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <div role="group" aria-label={label} className="rounded-lg border border-black/10 p-3 dark:border-white/15">
+    <div role="group" aria-label={label} className="rounded-lg border border-line p-3">
       <dt className="text-sm opacity-70">{label}</dt>
       <dd className="mt-1 text-xl font-semibold tabular-nums">{children}</dd>
     </div>
@@ -177,7 +177,7 @@ function Suggestions({ items, onTrack }: { items: SubscriptionSuggestion[]; onTr
       <h2 className="font-semibold">Looks like a subscription</h2>
       <p className="opacity-70">These merchants charge about the same amount on a regular cycle.</p>
       {dismiss.error && <ErrorBanner error={dismiss.error} />}
-      <ul aria-label="Suggested subscriptions" className="divide-y divide-black/5 dark:divide-white/10">
+      <ul aria-label="Suggested subscriptions" className="divide-y divide-line">
         {items.map((s) => (
           <li key={s.key} className="flex flex-wrap items-center justify-between gap-2 py-2">
             <span>
@@ -205,7 +205,7 @@ function SubscriptionTable({ rows, onEdit, onCancel }: { rows: Subscription[]; o
   return (
     <div className="overflow-x-auto">
       <table aria-label="Subscriptions" className="w-full text-sm">
-        <thead className="border-b border-black/10 text-left text-xs uppercase tracking-wide opacity-60 dark:border-white/15">
+        <thead className="border-b border-line text-left text-xs uppercase tracking-wide opacity-60">
           <tr>
             <th className="py-2">Name</th>
             <th className="py-2 text-right">Price</th>
@@ -220,7 +220,7 @@ function SubscriptionTable({ rows, onEdit, onCancel }: { rows: Subscription[]; o
           {rows.map((s) => {
             const changed = s.lastChargedAmount != null && Math.abs(s.lastChargedAmount - s.amount) >= 0.01;
             return (
-              <tr key={s.id} className="border-b border-black/5 dark:border-white/10">
+              <tr key={s.id} className="border-b border-line">
                 <td className="py-2">
                   {s.name}
                   {(s.categoryName || s.notes) && <span className="block text-xs opacity-60">{[s.categoryName, s.notes].filter(Boolean).join(' · ')}</span>}

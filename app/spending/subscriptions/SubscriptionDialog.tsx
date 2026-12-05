@@ -31,7 +31,7 @@ function TransactionPicker({ onPick }: { onPick: (t: Transaction) => void }) {
   const rows = list.data?.content ?? [];
 
   return (
-    <div className="space-y-2 rounded-lg border border-black/10 p-3 text-sm dark:border-white/15">
+    <div className="space-y-2 rounded-lg border border-line p-3 text-sm">
       <label htmlFor="sub-pick" className="block font-medium">
         Pick from a transaction <span className="font-normal opacity-60">(optional)</span>
       </label>
@@ -40,7 +40,7 @@ function TransactionPicker({ onPick }: { onPick: (t: Transaction) => void }) {
         value={q}
         placeholder="Search purchases, e.g. netflix"
         onChange={(e) => setQ(e.target.value)}
-        className="w-full rounded border border-black/20 px-3 py-2 dark:border-white/20"
+        className="w-full rounded border border-line px-3 py-2"
       />
       {picked && (
         <p className="text-xs opacity-70" role="status">
@@ -50,7 +50,7 @@ function TransactionPicker({ onPick }: { onPick: (t: Transaction) => void }) {
       {rows.length === 0 ? (
         <p className="text-xs opacity-60">{list.isPending ? 'Searching…' : 'No purchases match.'}</p>
       ) : (
-        <ul aria-label="Matching purchases" className="max-h-48 divide-y divide-black/5 overflow-y-auto dark:divide-white/10">
+        <ul aria-label="Matching purchases" className="max-h-48 divide-y divide-line overflow-y-auto">
           {rows.map((t) => (
             <li key={t.id}>
               <button
@@ -59,7 +59,7 @@ function TransactionPicker({ onPick }: { onPick: (t: Transaction) => void }) {
                   setPicked(t);
                   onPick(t);
                 }}
-                className={`flex w-full items-center gap-3 px-1 py-1.5 text-left hover:bg-black/5 dark:hover:bg-white/10 ${picked?.id === t.id ? 'bg-black/5 dark:bg-white/10' : ''}`}
+                className={`flex w-full items-center gap-3 px-1 py-1.5 text-left hover:bg-raised ${picked?.id === t.id ? 'bg-raised' : ''}`}
               >
                 <span className="w-14 shrink-0 text-xs opacity-60">{formatShortDate(t.occurredOn)}</span>
                 <span className="min-w-0 flex-1 truncate">
@@ -190,10 +190,10 @@ export function SubscriptionDialog({
           <input value={notes} placeholder="e.g. shared with family, cancel before trial ends" onChange={(e) => setNotes(e.target.value)} />
         </FormField>
         <div className="flex justify-end gap-2 pt-2">
-          <button type="button" onClick={onClose} className="rounded px-3 py-2 text-sm hover:bg-black/5">
+          <button type="button" onClick={onClose} className="rounded px-3 py-2 text-sm hover:bg-raised">
             Cancel
           </button>
-          <button type="submit" disabled={saving || !name.trim() || !(Number(amount) > 0)} className="rounded bg-black px-3 py-2 text-sm text-white disabled:opacity-50 dark:bg-white dark:text-black">
+          <button type="submit" disabled={saving || !name.trim() || !(Number(amount) > 0)} className="rounded bg-accent px-3 py-2 text-sm text-accent-ink disabled:opacity-50">
             {saving ? 'Saving…' : 'Save'}
           </button>
         </div>

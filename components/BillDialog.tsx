@@ -184,13 +184,13 @@ export function BillDialog({
         )}
 
         <div className="flex justify-end gap-2 pt-2">
-          <button type="button" onClick={onClose} className="rounded px-3 py-2 text-sm hover:bg-black/5">
+          <button type="button" onClick={onClose} className="rounded px-3 py-2 text-sm hover:bg-raised">
             Cancel
           </button>
           <button
             type="submit"
             disabled={saving || !accountId}
-            className="rounded bg-black px-3 py-2 text-sm text-white disabled:opacity-50 dark:bg-white dark:text-black"
+            className="rounded bg-accent px-3 py-2 text-sm text-accent-ink disabled:opacity-50"
           >
             {saving ? 'Saving…' : 'Save'}
           </button>

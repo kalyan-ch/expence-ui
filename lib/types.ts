@@ -166,6 +166,8 @@ export interface MonthItem {
   cardAccountId: string | null;
   cardAccountName: string | null;
   amount: number | null;
+  /** The same bill's amount last month: the estimate while `amount` is blank. */
+  lastAmount: number | null;
   billingDay: number | null;
   inExpenditure: boolean;
   /** ISO `YYYY-MM-DD` the payment is set up to go out. Reminders skip the bill; on that day it is marked paid. */

@@ -6,6 +6,7 @@ import { setupServer } from 'msw/node';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { handlers, monthFixture } from '../../mocks/handlers';
 import BillsPage from './page';
+import { GlobalMonth } from '../../components/MonthSwitcher';
 
 const server = setupServer(...handlers);
 
@@ -22,6 +23,7 @@ function renderPage() {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={qc}>
+      <GlobalMonth />
       <BillsPage />
     </QueryClientProvider>,
   );
@@ -51,7 +53,8 @@ describe('BillsPage', () => {
     expect(await screen.findByRole('heading', { name: 'Oct 2026' })).toBeInTheDocument();
     const chase = await screen.findByRole('article', { name: 'Chase' });
     expect(within(chase).getByText('$2,890.81')).toBeInTheDocument();
-    expect(within(screen.getByRole('group', { name: 'Expenditure' })).getByText('$2,823.77')).toBeInTheDocument();
+    // Discover Card is blank, so it counts at last month's $120.00.
+    expect(within(screen.getByRole('group', { name: 'Expenditure' })).getByText('$2,943.77')).toBeInTheDocument();
     // Paychecks live in the income section, not the bills table.
     expect(within(await bills()).queryByText('Salary 1')).not.toBeInTheDocument();
   });
@@ -177,17 +180,19 @@ describe('BillsPage', () => {
   });
 
   it('editing an amount inline saves on Enter and shows the new totals', async () => {
-    const seen = recordItemPuts({ ...monthFixture, expenditure: 3000 });
+    const seen = recordItemPuts({
+      ...monthFixture,
+      items: monthFixture.items.map((i) => (i.name === 'Amex Card' ? { ...i, amount: 609.37 } : i)),
+    } as typeof monthFixture);
     const user = userEvent.setup();
     renderPage();
 
-    await user.click(within(await billRow('Amex Card')).getByRole('button', { name: /Amex Card amount/ }));
-    const input = screen.getByRole('textbox', { name: 'Amex Card amount' });
+    const input = within(await billRow('Amex Card')).getByRole('textbox', { name: 'Amex Card amount' });
     await user.clear(input);
     await user.type(input, '609.37{Enter}');
 
     await waitFor(() => expect(seen[0]?.body.amount).toBe(609.37));
-    expect(await within(screen.getByRole('group', { name: 'Expenditure' })).findByText('$3,000.00')).toBeInTheDocument();
+    expect(await within(screen.getByRole('group', { name: 'Expenditure' })).findByText('$3,120.00')).toBeInTheDocument();
   });
 
   it('an invalid amount shows an error and sends nothing', async () => {
@@ -195,8 +200,7 @@ describe('BillsPage', () => {
     const user = userEvent.setup();
     renderPage();
 
-    await user.click(within(await billRow('Car')).getByRole('button', { name: /Car amount/ }));
-    const input = screen.getByRole('textbox', { name: 'Car amount' });
+    const input = within(await billRow('Car')).getByRole('textbox', { name: 'Car amount' });
     await user.clear(input);
     await user.type(input, 'abc{Enter}');
 
@@ -210,10 +214,10 @@ describe('BillsPage', () => {
     const user = userEvent.setup();
     renderPage();
 
-    await user.click(within(await billRow('Car')).getByRole('button', { name: /Car amount/ }));
-    await user.type(screen.getByRole('textbox', { name: 'Car amount' }), '9{Escape}');
+    const input = within(await billRow('Car')).getByRole('textbox', { name: 'Car amount' });
+    await user.type(input, '9{Escape}');
 
-    expect(within(await billRow('Car')).getByRole('button', { name: 'Car amount: $379.81. Edit' })).toBeInTheDocument();
+    expect(input).toHaveValue('379.81');
     expect(seen).toHaveLength(0);
   });
 
@@ -229,10 +233,37 @@ describe('BillsPage', () => {
     renderPage();
 
     const dcu = await screen.findByRole('article', { name: 'DCU' });
-    await user.click(within(dcu).getByRole('button', { name: /DCU starting balance: blank/ }));
-    await user.type(screen.getByRole('textbox', { name: 'DCU starting balance' }), '4471.51{Enter}');
+    const box = within(dcu).getByRole('textbox', { name: 'DCU starting balance' });
+    expect(box).toHaveValue('');
+    await user.type(box, '4471.51{Enter}');
 
     await waitFor(() => expect(seen).toEqual([{ startingBalance: 4471.51 }]));
+  });
+
+  it("a blank amount shows last month's as its estimate and can take it with one click", async () => {
+    const seen = recordItemPuts();
+    const user = userEvent.setup();
+    renderPage();
+
+    const row = await billRow('Discover Card');
+    expect(within(row).getByRole('textbox', { name: 'Discover Card amount' })).toHaveAttribute('placeholder', '120.00');
+    // Counted at last month's figure, so DCU is left with 120 less.
+    expect(within(screen.getByRole('article', { name: 'DCU' })).getByText('($932.95)')).toBeInTheDocument();
+    expect(screen.getByText('1 amount to enter')).toBeInTheDocument();
+
+    await user.click(within(row).getByRole('button', { name: "Use last month's amount for Discover Card" }));
+    await waitFor(() => expect(seen[0]?.body).toMatchObject({ name: 'Discover Card', amount: 120 }));
+  });
+
+  it('picking an account dims the other accounts\' bills and scopes the count', async () => {
+    const user = userEvent.setup();
+    renderPage();
+    await bills();
+
+    await user.click(within(screen.getByRole('group', { name: 'Highlight an account' })).getByRole('button', { name: 'Chase' }));
+
+    expect(screen.getByRole('status')).toHaveTextContent('Chase · 1 bill still due · $2,010.82');
+    expect(await billRow('Car')).toHaveClass('opacity-30');
   });
 
   it('the month switcher fetches the previous month', async () => {
